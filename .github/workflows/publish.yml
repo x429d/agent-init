@@ -1,0 +1,62 @@
+name: Publish
+
+# Publishes @x429d/agent-init to npm when a push to main carries a package.json
+# version that is not published yet. Existing versions are skipped, so ordinary
+# pushes stay green. Auth uses npm trusted publishing (OIDC): configure the
+# trusted publisher for this workflow file name on npmjs.com (no stored token).
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Serialize version-check + publish so rapid pushes cannot race the same version.
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Required for npm trusted publishing (OIDC)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Trusted publishing requires Node >= 22.14.0 and npm >= 11.5.1.
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+
+      - name: Check whether this version is already published
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "@x429d/agent-init@$VERSION" version >/dev/null 2>&1; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "@x429d/agent-init@$VERSION is already published - skipping publish."
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+            echo "@x429d/agent-init@$VERSION is not published yet - will publish."
+          fi
+
+      - name: Update npm CLI (trusted publishing needs >= 11.5.1)
+        if: steps.version.outputs.already == 'false'
+        run: npm install -g npm@latest
+
+      - name: Verify (evals + CLI smoke, same gate as CI)
+        if: steps.version.outputs.already == 'false'
+        run: |
+          ./evals/run-evals.sh
+          node ./bin/cli.mjs --all --dry-run
+          npm pack --dry-run
+
+      - name: Publish to npm
+        if: steps.version.outputs.already == 'false'
+        # No NODE_AUTH_TOKEN: trusted publishing exchanges the GitHub OIDC
+        # token automatically and attaches provenance attestations.
+        run: npm publish --access public
