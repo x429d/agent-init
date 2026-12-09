@@ -71,11 +71,22 @@ fm = skill_text[4:end]
 assert any(l.strip() == "name: agent-init" for l in fm.splitlines())
 assert any(l.strip().startswith("description:") for l in fm.splitlines())
 
-# Check version markers for upgrade/refresh support
-with open(os.path.join(root, "templates/spec-check.sh.tmpl"), "r", encoding="utf-8") as fh:
-    assert "# agent-init: v" in fh.read()
-with open(os.path.join(root, "templates/local-skill.md.tmpl"), "r", encoding="utf-8") as fh:
-    assert "<!-- agent-init: v" in fh.read()
+# Check version markers for upgrade/refresh support and single-source parity
+import json
+pkg_ver = json.load(open(os.path.join(root, "package.json"), "r", encoding="utf-8"))["version"]
+skill_ver = next(
+    l.split(":", 1)[1].strip().strip('"')
+    for l in fm.splitlines()
+    if l.strip().startswith("version:")
+)
+assert pkg_ver == skill_ver, f"package.json ({pkg_ver}) != SKILL.md ({skill_ver})"
+for rel_marker, prefix in [
+    ("templates/spec-check.sh.tmpl", f"# agent-init: v{pkg_ver}"),
+    ("templates/pre-commit.sh.tmpl", f"# agent-init: v{pkg_ver}"),
+    ("templates/local-skill.md.tmpl", f"<!-- agent-init: v{pkg_ver} -->"),
+]:
+    txt = open(os.path.join(root, rel_marker), "r", encoding="utf-8").read()
+    assert prefix in txt, f"{rel_marker} missing synced version marker {prefix!r}"
 
 caps = {
     "SKILL.md": 125,
@@ -185,23 +196,29 @@ assert_pass "Draft spec with open clarification is allowed" "$C6"
 
 C7="$TMP_ROOT/c7"
 make_valid_repo "$C7"
-mkdir -p "$C7/docs/specs/archive"
-cp "$ROOT_DIR/examples/sample-spec.md" "$C7/docs/specs/archive/0001-impl.md"
-python3 - "$C7/docs/specs/archive/0001-impl.md" <<'PY'
+cp "$ROOT_DIR/examples/sample-spec.md" "$C7/docs/specs/0001-impl.md"
+python3 - "$C7/docs/specs/0001-impl.md" <<'PY'
 import sys
 p = sys.argv[1]
 t = open(p).read().replace("- **Status:** Approved", "- **Status:** Implemented").replace("- [ ] **AC-", "- [x] **AC-")
 open(p, "w").write(t)
 PY
-assert_pass "Implemented archived spec with AC-* in tests passes" "$C7"
+assert_pass "Implemented active spec with AC-* in tests passes" "$C7"
 
 C7B="$TMP_ROOT/c7b"
 make_valid_repo "$C7B"
 rm -f "$C7B/tests/bucket.test.ts"
 printf '// Only AC-01.1\n' > "$C7B/tests/smoke.test.ts"
-mkdir -p "$C7B/docs/specs/archive"
-cp "$C7/docs/specs/archive/0001-impl.md" "$C7B/docs/specs/archive/0001-impl.md"
-assert_fail "Implemented spec missing AC-* reference in test files fails" "$C7B"
+cp "$C7/docs/specs/0001-impl.md" "$C7B/docs/specs/0001-impl.md"
+assert_fail "Implemented active spec missing AC-* reference in test files fails" "$C7B"
+
+C7C="$TMP_ROOT/c7c"
+make_valid_repo "$C7C"
+rm -f "$C7C/tests/bucket.test.ts"
+printf '// Only AC-01.1 (AC-1/2/3 removed by later REMOVED delta)\n' > "$C7C/tests/smoke.test.ts"
+mkdir -p "$C7C/docs/specs/archive"
+cp "$C7/docs/specs/0001-impl.md" "$C7C/docs/specs/archive/0001-impl.md"
+assert_pass "Archived Implemented spec tolerates later REMOVED delta tests" "$C7C"
 
 C8="$TMP_ROOT/c8"
 make_valid_repo "$C8"
@@ -314,6 +331,35 @@ if command -v node >/dev/null 2>&1; then
     PASS=$((PASS + 1))
   else
     echo "[eval FAIL] bin/cli.mjs install check failed" >&2
+    FAIL=$((FAIL + 1))
+  fi
+
+  # Sandbox parity test: bin/cli.mjs --all vs scripts/install-global.sh --all
+  HOME_CLI="$TMP_ROOT/home_cli"
+  HOME_SH="$TMP_ROOT/home_sh"
+  mkdir -p "$HOME_CLI" "$HOME_SH/.agents/skills"
+  cp -R "$ROOT_DIR" "$HOME_SH/.agents/skills/agent-init"
+  rm -rf "$HOME_SH/.agents/skills/agent-init/.git"
+
+  # Also verify cli.mjs preserves existing .git/ from a git-clone install
+  mkdir -p "$HOME_CLI/.agents/skills/agent-init/.git"
+  printf 'ref: refs/heads/main\n' > "$HOME_CLI/.agents/skills/agent-init/.git/HEAD"
+
+  if HOME="$HOME_CLI" node "$ROOT_DIR/bin/cli.mjs" --all >/dev/null \
+    && HOME="$HOME_SH" bash "$HOME_SH/.agents/skills/agent-init/scripts/install-global.sh" --all >/dev/null \
+    && [ -f "$HOME_CLI/.agents/skills/agent-init/.git/HEAD" ] \
+    && [ -L "$HOME_CLI/.claude/skills/agent-init" ] && [ -L "$HOME_SH/.claude/skills/agent-init" ] \
+    && [ -L "$HOME_CLI/.hermes/skills/agent-init" ] && [ -L "$HOME_SH/.hermes/skills/agent-init" ] \
+    && HOME="$HOME_CLI" node "$ROOT_DIR/bin/cli.mjs" --doctor >/dev/null \
+    && HOME="$HOME_SH" bash "$HOME_SH/.agents/skills/agent-init/scripts/install-global.sh" --doctor >/dev/null \
+    && HOME="$HOME_CLI" node "$ROOT_DIR/bin/cli.mjs" --uninstall >/dev/null \
+    && [ ! -e "$HOME_CLI/.agents/skills/agent-init" ] \
+    && [ ! -L "$HOME_CLI/.claude/skills/agent-init" ] \
+    && [ ! -L "$HOME_CLI/.hermes/skills/agent-init" ]; then
+    echo "[eval PASS] Sandbox parity (cli.mjs vs install-global.sh), git-clone update, --doctor, --uninstall"
+    PASS=$((PASS + 1))
+  else
+    echo "[eval FAIL] Sandbox parity / doctor / uninstall check failed" >&2
     FAIL=$((FAIL + 1))
   fi
 fi

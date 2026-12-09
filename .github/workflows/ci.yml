@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run self-evaluation suite (Tier-1, Tier-2, parity)
+        run: ./evals/run-evals.sh
+      - name: Smoke-test CLI and npm package tarball
+        run: |
+          node ./bin/cli.mjs --all --dry-run
+          npm pack --dry-run

@@ -6,7 +6,7 @@ description: >-
   minimal bloat. Use when the user asks to initialize a project, set up SDD
   specs, AGENTS.md, architecture boundaries, session state, unified check
   commands, and tailored project-local skills.
-version: "2.3.0"
+version: "2.3.1"
 compatibility: "OpenCode, Antigravity, Codex, Cursor, Claude Code, Pi, Hermes (agentskills.io)"
 ---
 
@@ -61,7 +61,7 @@ Load [harness-wiring.md](./references/harness-wiring.md), [coding-standards.md](
 1. Create/merge `.gitignore` (include `.agents/STATE.md` and `.agents/*.local.md`), `.editorconfig`, manifest, strict typecheck + boundary linter configs, and `Makefile`/`justfile` (`fmt`, `lint`, `typecheck`, `test`, `build`, `spec-check`, `check`).
 2. Copy [spec-check.sh.tmpl](./templates/spec-check.sh.tmpl) -> `scripts/spec-check.sh` (`chmod +x`).
 3. Instantiate control-plane files (zero `{{...}}` leftovers): `AGENTS.md` ([AGENTS.md.tmpl](./templates/AGENTS.md.tmpl)), 1-line `CLAUDE.md` (`@AGENTS.md`), `docs/SPEC.md` ([SPEC.md.tmpl](./templates/SPEC.md.tmpl)), `docs/specs/_template.md` ([FEATURE_SPEC.md.tmpl](./templates/FEATURE_SPEC.md.tmpl)), `docs/ARCHITECTURE.md` ([ARCHITECTURE.md.tmpl](./templates/ARCHITECTURE.md.tmpl)), and gitignored `.agents/STATE.md` ([STATE.md.tmpl](./templates/STATE.md.tmpl)).
-4. In `full` profile (or on demand): `docs/adr/0001-initial-architecture.md` ([ADR.md.tmpl](./templates/ADR.md.tmpl)), `docs/knowledge/*`, `CHANGELOG.md` ([CHANGELOG.md.tmpl](./templates/CHANGELOG.md.tmpl)), `.cursor/rules/00-sdd-core.mdc` ([cursor-rule.mdc.tmpl](./templates/cursor-rule.mdc.tmpl)), `<pkg>/AGENTS.md` ([PACKAGE_AGENTS.md.tmpl](./templates/PACKAGE_AGENTS.md.tmpl)), and optional `.github/workflows/ci.yml` ([ci-github.yml.tmpl](./templates/ci-github.yml.tmpl)) + `.githooks/pre-commit` ([pre-commit.sh.tmpl](./templates/pre-commit.sh.tmpl)).
+4. In `full` profile (or on demand): `docs/adr/0001-initial-architecture.md` ([ADR.md.tmpl](./templates/ADR.md.tmpl)), `docs/knowledge/*`, `CHANGELOG.md` ([CHANGELOG.md.tmpl](./templates/CHANGELOG.md.tmpl)), `.cursor/rules/00-sdd-core.mdc` ([cursor-rule.mdc.tmpl](./templates/cursor-rule.mdc.tmpl)), `<pkg>/AGENTS.md` ([PACKAGE_AGENTS.md.tmpl](./templates/PACKAGE_AGENTS.md.tmpl)), and optional `.github/workflows/ci.yml` ([ci-github.yml.tmpl](./templates/ci-github.yml.tmpl)) + `.githooks/pre-commit` ([pre-commit.sh.tmpl](./templates/pre-commit.sh.tmpl), activated via `setup` target only if no existing hook manager conflicts).
 5. Build a minimal pure-core/shell walking skeleton and Red->Green tests referencing baseline `AC-01.*`.
 
 ### Phase 5 — Generate Project-Local SDD Skills

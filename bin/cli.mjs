@@ -15,6 +15,13 @@ const PAYLOAD_ITEMS = [
   "examples",
 ];
 
+const NATIVE_DUP_SUBPATHS = [
+  [".codex", "skills", "agent-init"],
+  [".cursor", "skills", "agent-init"],
+  [".config", "opencode", "skills", "agent-init"],
+  [".pi", "agent", "skills", "agent-init"],
+];
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const pkgRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -35,6 +42,16 @@ function main() {
   );
   const skillsParent = path.dirname(targetDir);
 
+  if (opts.doctor) {
+    process.exitCode = runDoctor(home, targetDir, skillsParent);
+    return;
+  }
+
+  if (opts.uninstall) {
+    runUninstall(pkgRoot, home, targetDir, skillsParent, opts.dryRun);
+    return;
+  }
+
   installSkillPayload(pkgRoot, targetDir, opts.dryRun);
 
   if (!opts.noWire) {
@@ -54,6 +71,8 @@ function parseArgs(argv) {
   const opts = {
     help: false,
     version: false,
+    doctor: false,
+    uninstall: false,
     withClaude: false,
     withHermes: false,
     noWire: false,
@@ -67,6 +86,10 @@ function parseArgs(argv) {
       opts.help = true;
     } else if (arg === "-v" || arg === "--version") {
       opts.version = true;
+    } else if (arg === "--doctor") {
+      opts.doctor = true;
+    } else if (arg === "--uninstall") {
+      opts.uninstall = true;
     } else if (arg === "--all") {
       opts.withClaude = true;
       opts.withHermes = true;
@@ -95,13 +118,15 @@ function parseArgs(argv) {
 function printHelp() {
   console.log(`Usage: agent-init [options]
 
-Install the agent-init SDD skill into ~/.agents/skills/agent-init and wire
-Antigravity / OpenCode / Codex / Cursor / Pi (and optionally Claude Code / Hermes).
+Install, verify, or remove the agent-init SDD skill across all 7 harnesses:
+OpenCode, Antigravity, Codex, Cursor, Claude Code, Pi, and Hermes.
 
 Options:
   --all            Enable both --with-claude and --with-hermes
   --with-claude    Also link/copy into ~/.claude/skills/agent-init
   --with-hermes    Also link/copy into ~/.hermes/skills/agent-init
+  --doctor         Verify skill files and harness links without modifying files
+  --uninstall      Remove harness links and installed skill files
   --target <dir>   Custom install directory (default: ~/.agents/skills/agent-init)
   --no-wire        Install skill files only without modifying harness configs
   --dry-run        Print planned actions without writing files
@@ -133,6 +158,18 @@ function installSkillPayload(srcRoot, destDir, dryRun) {
   console.log(`[ok] Installed skill files to ${destDir}`);
 }
 
+function resolveDir(home, p) {
+  const expanded = p.startsWith("~") ? path.join(home, p.slice(1)) : p;
+  const abs = path.isAbsolute(expanded)
+    ? expanded
+    : path.resolve(path.join(home, ".gemini", "config"), expanded);
+  try {
+    return fs.realpathSync(abs);
+  } catch {
+    return path.resolve(abs);
+  }
+}
+
 function wireAntigravity(home, skillsDir, dryRun) {
   const geminiCfgDir = path.join(home, ".gemini", "config");
   const skillsJson = path.join(geminiCfgDir, "skills.json");
@@ -141,8 +178,7 @@ function wireAntigravity(home, skillsDir, dryRun) {
   let data = {};
   let before = null;
   if (fs.existsSync(skillsJson)) {
-    const raw = fs.readFileSync(skillsJson, "utf8");
-    data = JSON.parse(raw);
+    data = JSON.parse(fs.readFileSync(skillsJson, "utf8"));
     if (!data || typeof data !== "object" || Array.isArray(data)) {
       throw new Error(`Invalid JSON object in ${skillsJson}`);
     }
@@ -153,22 +189,9 @@ function wireAntigravity(home, skillsDir, dryRun) {
     data.entries = [];
   }
 
-  const matched = data.entries.find((entry) => {
-    if (!entry || typeof entry !== "object" || typeof entry.path !== "string") {
-      return false;
-    }
-    const expanded = entry.path.startsWith("~")
-      ? path.join(home, entry.path.slice(1))
-      : entry.path;
-    const abs = path.isAbsolute(expanded)
-      ? expanded
-      : path.resolve(geminiCfgDir, expanded);
-    try {
-      return fs.realpathSync(abs) === resolvedDir;
-    } catch {
-      return path.resolve(abs) === resolvedDir;
-    }
-  });
+  const matched = data.entries.find(
+    (e) => e && typeof e === "object" && typeof e.path === "string" && resolveDir(home, e.path) === resolvedDir,
+  );
 
   if (!matched) {
     data.entries.push({ path: resolvedDir });
@@ -193,14 +216,19 @@ function wireAntigravity(home, skillsDir, dryRun) {
     return;
   }
 
-  fs.mkdirSync(geminiCfgDir, { recursive: true });
-  if (fs.existsSync(skillsJson)) {
-    fs.copyFileSync(skillsJson, `${skillsJson}.bak`);
-  }
-  const tmpFile = path.join(geminiCfgDir, `.skills.${process.pid}.json`);
-  fs.writeFileSync(tmpFile, `${JSON.stringify(data, null, 2)}\n`, "utf8");
-  fs.renameSync(tmpFile, skillsJson);
+  writeJsonAtomic(skillsJson, data);
   console.log(`[ok] Wired Antigravity in ${skillsJson}`);
+}
+
+function writeJsonAtomic(filePath, data) {
+  const dir = path.dirname(filePath);
+  fs.mkdirSync(dir, { recursive: true });
+  if (fs.existsSync(filePath)) {
+    fs.copyFileSync(filePath, `${filePath}.bak`);
+  }
+  const tmpFile = path.join(dir, `.tmp.${process.pid}.json`);
+  fs.writeFileSync(tmpFile, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+  fs.renameSync(tmpFile, filePath);
 }
 
 function linkSkillIntoDir(skillsDir, targetDir, dryRun) {
@@ -227,6 +255,129 @@ function linkSkillIntoDir(skillsDir, targetDir, dryRun) {
   } catch {
     fs.cpSync(targetDir, dest, { recursive: true, force: true });
     console.log(`[ok] Copied skill to ${dest} (symlink fallback)`);
+  }
+}
+
+function runDoctor(home, targetDir, skillsParent) {
+  let errors = 0;
+  const skillFile = path.join(targetDir, "SKILL.md");
+
+  if (!fs.existsSync(skillFile)) {
+    console.error(`[doctor FAIL] Missing ${skillFile}`);
+    errors += 1;
+  } else {
+    const content = fs.readFileSync(skillFile, "utf8");
+    const hasFm = content.startsWith("---\n") && content.includes("\n---\n");
+    const hasName = /^name:\s*agent-init$/m.test(content);
+    if (!hasFm || !hasName) {
+      console.error(`[doctor FAIL] Invalid frontmatter in ${skillFile}`);
+      errors += 1;
+    } else {
+      console.log(`[doctor ok] Core skill valid at ${skillFile}`);
+    }
+  }
+
+  const skillsJson = path.join(home, ".gemini", "config", "skills.json");
+  const resolvedParent = fs.existsSync(skillsParent) ? fs.realpathSync(skillsParent) : skillsParent;
+  if (!fs.existsSync(skillsJson)) {
+    console.error(`[doctor FAIL] Missing ${skillsJson}`);
+    errors += 1;
+  } else {
+    try {
+      const data = JSON.parse(fs.readFileSync(skillsJson, "utf8"));
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      const match = entries.find(
+        (e) => e && typeof e === "object" && typeof e.path === "string" && resolveDir(home, e.path) === resolvedParent,
+      );
+      if (!match) {
+        console.error(`[doctor FAIL] ${skillsJson} does not register ${resolvedParent}`);
+        errors += 1;
+      } else if (Array.isArray(match.exclude) && match.exclude.includes("agent-init")) {
+        console.error(`[doctor FAIL] ${skillsJson} excludes agent-init`);
+        errors += 1;
+      } else if (Array.isArray(match.include_only) && !match.include_only.includes("agent-init")) {
+        console.error(`[doctor FAIL] ${skillsJson} include_only omits agent-init`);
+        errors += 1;
+      } else {
+        console.log(`[doctor ok] Antigravity registered in ${skillsJson}`);
+      }
+    } catch (err) {
+      console.error(`[doctor FAIL] Invalid JSON in ${skillsJson}: ${err.message}`);
+      errors += 1;
+    }
+  }
+
+  for (const [label, linkPath] of [
+    ["Claude Code", path.join(home, ".claude", "skills", "agent-init")],
+    ["Hermes", path.join(home, ".hermes", "skills", "agent-init")],
+  ]) {
+    if (isSymlink(linkPath) && !fs.existsSync(linkPath)) {
+      console.error(`[doctor FAIL] Broken ${label} symlink: ${linkPath}`);
+      errors += 1;
+    } else if (fs.existsSync(linkPath)) {
+      console.log(`[doctor ok] ${label} wired at ${linkPath}`);
+    } else {
+      console.log(`[doctor info] ${label} optional (not linked at ${linkPath})`);
+    }
+  }
+
+  for (const parts of NATIVE_DUP_SUBPATHS) {
+    const dup = path.join(home, ...parts);
+    if (isSymlink(dup)) {
+      console.log(`[doctor warn] Redundant symlink ${dup} (native discovery already reads ~/.agents/skills/)`);
+    }
+  }
+
+  return errors > 0 ? 1 : 0;
+}
+
+function runUninstall(srcRoot, home, targetDir, skillsParent, dryRun) {
+  for (const linkPath of [
+    path.join(home, ".claude", "skills", "agent-init"),
+    path.join(home, ".hermes", "skills", "agent-init"),
+  ]) {
+    if (isSymlink(linkPath)) {
+      if (dryRun) {
+        console.log(`[dry-run] Would remove symlink ${linkPath}`);
+      } else {
+        fs.unlinkSync(linkPath);
+        console.log(`[ok] Removed symlink ${linkPath}`);
+      }
+    }
+  }
+
+  const skillsJson = path.join(home, ".gemini", "config", "skills.json");
+  if (fs.existsSync(skillsJson)) {
+    const data = JSON.parse(fs.readFileSync(skillsJson, "utf8"));
+    const resolvedParent = fs.existsSync(skillsParent) ? fs.realpathSync(skillsParent) : skillsParent;
+    if (Array.isArray(data.entries)) {
+      for (const e of data.entries) {
+        if (e && typeof e === "object" && typeof e.path === "string" && resolveDir(home, e.path) === resolvedParent) {
+          if (Array.isArray(e.include_only)) {
+            e.include_only = e.include_only.filter((n) => n !== "agent-init");
+          }
+        }
+      }
+      if (dryRun) {
+        console.log(`[dry-run] Would update ${skillsJson}`);
+      } else {
+        writeJsonAtomic(skillsJson, data);
+        console.log(`[ok] Updated ${skillsJson}`);
+      }
+    }
+  }
+
+  if (fs.existsSync(targetDir)) {
+    const realSrc = fs.realpathSync(srcRoot);
+    const realTarget = fs.realpathSync(targetDir);
+    if (realSrc === realTarget) {
+      console.log(`[info] Keeping active source directory ${targetDir} (remove manually if desired)`);
+    } else if (dryRun) {
+      console.log(`[dry-run] Would remove ${targetDir}`);
+    } else {
+      fs.rmSync(targetDir, { recursive: true, force: true });
+      console.log(`[ok] Removed ${targetDir}`);
+    }
   }
 }
 

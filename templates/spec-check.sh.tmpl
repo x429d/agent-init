@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agent-init: v2.2.0
+# agent-init: v2.3.1
 set -euo pipefail
 
 # Deterministic Spec-Driven Development (SDD) control-plane validator.
@@ -202,7 +202,10 @@ for spec_dir in "docs/specs" "docs/specs/archive"; do
           if grep -Eq '^[[:space:]]*- \[ \] \*\*AC-' "$fspec"; then
             fail "$fspec is marked Implemented but still has unchecked - [ ] **AC-* criteria"
           fi
-          verify_ac_in_tests "$fspec"
+          # Enforce test references on active specs; archived specs may have later REMOVED deltas.
+          if [ "$spec_dir" = "docs/specs" ]; then
+            verify_ac_in_tests "$fspec"
+          fi
           ;;
       esac
     done < <(find "$spec_dir" -maxdepth 1 -name "*.md" -print0)

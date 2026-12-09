@@ -34,7 +34,7 @@ npm install -g @x429d/agent-init
 agent-init --all
 ```
 
-*(Supports `--with-claude`, `--with-hermes`, `--all`, `--dry-run`, `--no-wire`, and `--target <dir>`.)*
+*(Supports `--with-claude`, `--with-hermes`, `--all`, `--doctor`, `--uninstall`, `--dry-run`, `--no-wire`, and `--target <dir>`.)*
 
 ### 2. Skills CLI (`skills.sh`)
 
@@ -112,7 +112,7 @@ git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
 | [references/spec-driven-development.md](./references/spec-driven-development.md) | Profiles, routing matrix, `analyze`, Red->Green, two-stage review & compound loop |
 | [references/coding-standards.md](./references/coding-standards.md) | Implicit senior craft, strict typing & anti-rationalization table |
 | [references/stack-presets.md](./references/stack-presets.md) | Stack index + offline fallback -> [stacks/](./references/stacks) (`rust`, `python`, `ts`, `go`, `php`, `generic`) |
-| [references/harness-wiring.md](./references/harness-wiring.md) | Cross-OS harness adapters (all 5 harnesses), hooks & monorepo rules |
+| [references/harness-wiring.md](./references/harness-wiring.md) | Cross-OS harness adapters (all 7 harnesses), hooks & monorepo rules |
 | [templates/](./templates) | Control-plane, delta spec, `spec-check.sh`, CI/pre-commit, Cursor/monorepo & skill templates |
 | [examples/](./examples) | Sample instantiated [AGENTS.md](./examples/sample-agents.md) and [feature spec](./examples/sample-spec.md) |
 | [evals/](./evals) | Tier-1 deterministic checks ([run-evals.sh](./evals/run-evals.sh)) + Tier-2 [behavioral evals](./evals/behavioral/README.md) |
@@ -121,12 +121,36 @@ git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
 
 ---
 
+## Upgrading Existing Repos
+
+In a repository already initialized with `agent-init` (containing `# agent-init: v*` in `scripts/spec-check.sh`), run your agent with:
+
+```text
+Upgrade agent-init harness in this repo
+```
+
+`agent-init` automatically enters **Upgrade / Refresh Mode**—updating `scripts/spec-check.sh`, `docs/specs/_template.md`, `.gitignore`, and non-custom `.agents/skills/*` while preserving all project specs, `docs/knowledge/*`, and custom rules.
+
+---
+
 ## Self-Verification
 
-Run the built-in evaluation suite after any edit to `agent-init`:
+Run the Tier-1 + Tier-2 + installer parity suite after any edit to `agent-init`:
 
 ```bash
 ./evals/run-evals.sh
+```
+
+Grade a live agent run against Tier-2 behavioral scenarios (`greenfield`, `brownfield`, `monorepo`):
+
+```bash
+./evals/behavioral/grade-run.sh <greenfield|brownfield|monorepo> /path/to/repo
+```
+
+Check local global installation health across all 7 harnesses:
+
+```bash
+npx @x429d/agent-init --doctor
 ```
 
 ---

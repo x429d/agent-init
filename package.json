@@ -1,6 +1,6 @@
 {
   "name": "@x429d/agent-init",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Spec-Driven Development (SDD) bootstrap skill for AI coding agents (OpenCode, Antigravity, Codex, Cursor, Claude Code, Pi, Hermes)",
   "type": "module",
   "license": "MIT",

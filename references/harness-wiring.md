@@ -17,9 +17,12 @@ Single source of truth across **OpenCode**, **Antigravity**, **Codex**, **Cursor
 - **`.cursor/rules/00-sdd-core.mdc`:** Optional `<= 15`-line `alwaysApply: true` pointer from [cursor-rule.mdc.tmpl](../templates/cursor-rule.mdc.tmpl) when Cursor is targeted in `full` profile.
 - **Pi & Hermes:** Both discover `AGENTS.md` and `.agents/skills/` natively in project repositories—zero extra project adapters needed.
 
-## Harness-Neutral Authoring & Guard Hooks
+## Harness-Neutral Authoring & Safe Git Hooks
 - Never put harness-specific tool names (`read_file`, `run_command`, `ask_question`, `skill_view`) or proprietary XML inside `SKILL.md` or generated skills; use `agentskills.io` frontmatter + relative links.
-- **Git & Harness Hooks (`full` profile):** Optionally install `.githooks/pre-commit` from [pre-commit.sh.tmpl](../templates/pre-commit.sh.tmpl) (`git config core.hooksPath .githooks`) to block `.env`/`.agents/STATE.md` commits and run `spec-check.sh`. For Claude Code, a `PreToolUse` hook can similarly block `git add -A` or `--no-verify`.
+- **Git & Harness Hooks (`full` profile):**
+  1. First check `git config --get core.hooksPath` and existing hook tools (`.husky/`, `lefthook.yml`, `.pre-commit-config.yaml`). If another manager exists, **never overwrite `core.hooksPath`**—integrate `spec-check.sh` into that manager instead.
+  2. Otherwise, install `.githooks/pre-commit` from [pre-commit.sh.tmpl](../templates/pre-commit.sh.tmpl) (`chmod +x`), activate it in Phase 4 (`git config core.hooksPath .githooks`), and expose a `setup` target in `Makefile`/`justfile` so fresh clones enable hooks in one command.
+  3. For Claude Code, an optional `PreToolUse` hook can similarly block `git add -A` or `--no-verify`.
 
 ## Monorepo Support (`apps/*`, `packages/*`)
 1. Root `AGENTS.md` (`< 120` lines) holds global SDD rules, routing matrix, and root `check`.
