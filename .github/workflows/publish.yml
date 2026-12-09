@@ -29,7 +29,6 @@ jobs:
           # Trusted publishing requires Node >= 22.14.0 and npm >= 11.5.1.
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
-          package-manager-cache: false
 
       - name: Check whether this version is already published
         id: version

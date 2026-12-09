@@ -6,7 +6,7 @@ description: >-
   minimal bloat. Use when the user asks to initialize a project, set up SDD
   specs, AGENTS.md, architecture boundaries, session state, unified check
   commands, and tailored project-local skills.
-version: "2.3.1"
+version: "2.3.2"
 compatibility: "OpenCode, Antigravity, Codex, Cursor, Claude Code, Pi, Hermes (agentskills.io)"
 ---
 
