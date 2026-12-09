@@ -13,7 +13,7 @@
     "url": "https://github.com/x429d/agent-init/issues"
   },
   "bin": {
-    "agent-init": "./bin/cli.mjs"
+    "agent-init": "bin/cli.mjs"
   },
   "engines": {
     "node": ">=18"
