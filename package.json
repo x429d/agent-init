@@ -1,5 +1,5 @@
 {
-  "name": "agent-init",
+  "name": "@x429d/agent-init",
   "version": "2.2.0",
   "description": "Spec-Driven Development (SDD) bootstrap skill for AI coding agents (OpenCode, Antigravity, Codex, Cursor, Claude Code)",
   "type": "module",

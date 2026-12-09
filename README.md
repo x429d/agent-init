@@ -25,15 +25,15 @@ Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, and **Clau
 npx skills add x429d/agent-init -g
 ```
 
-### Option 2: `npx` directly from GitHub (cross-OS, zero npm publish required)
+### Option 2: npm / `npx`
 
 ```bash
-npx github:x429d/agent-init
+npx @x429d/agent-init
 # Or also wire Claude Code (~/.claude/skills/agent-init):
-npx github:x429d/agent-init --with-claude
+npx @x429d/agent-init --with-claude
+# Or install globally:
+npm install -g @x429d/agent-init
 ```
-
-*(Once published to npm, `npx agent-init` and `npm install -g agent-init` work identically.)*
 
 ### Option 3: Manual `git clone`
 
