@@ -1,0 +1,65 @@
+# AGENTS.md — {{PROJECT_NAME}}
+
+## Overview
+- **Purpose:** {{PROJECT_SUMMARY}}
+- **Stack:** {{STACK_SUMMARY}}
+- **Repo Map:**
+  - `{{SRC_DIR}}` — application/library source
+  - `{{TEST_DIR}}` — automated tests
+  - `docs/SPEC.md` — living system spec, invariants, contracts & `REQ-*` index
+  - `docs/specs/` — per-feature specs (`NNNN-<slug>.md`) & `_template.md`
+  - `docs/ARCHITECTURE.md` — module boundaries & dependency rules
+  - `docs/STATE.md` — live session memory, active spec & next action
+  - `docs/knowledge/INDEX.md` — searchable per-topic knowledge base
+
+## Commands
+Run via `{{TASK_RUNNER}}` (never invent ad-hoc commands):
+- Format: `{{CMD_FMT}}`
+- Lint: `{{CMD_LINT}}`
+- Typecheck: `{{CMD_TYPECHECK}}`
+- Test: `{{CMD_TEST}}`
+- Build: `{{CMD_BUILD}}`
+- **Full Gate (required before commit):** `{{CMD_CHECK}}`
+
+## Architecture & Boundaries
+- **Allowed Dependencies:** {{ALLOWED_DEPS_RULE}}
+- **Forbidden Imports:** {{FORBIDDEN_IMPORTS_RULE}}
+- **Key Invariants:**
+  - {{INVARIANT_1}}
+  - {{INVARIANT_2}}
+
+## Conventions & Hard Rules
+- **English-only repo (everything):** Write all identifiers, comments, docstrings, error/log messages, tests, CLI/UI copy (unless spec mandates i18n), configs, docs (`docs/*`, `CHANGELOG.md`), skills, and commit messages strictly in **English**.
+- **Spec-First Truth (SDD):** Never write feature code without an approved spec (`docs/specs/NNNN-<slug>.md` or `docs/SPEC.md` with zero open `[NEEDS CLARIFICATION]`). Trace tests to `AC-*` IDs; never invent unspec'd behavior or leave specs stale after changes.
+- **Senior Craft & Strict Typing:**
+  - **Strict types everywhere:** Explicit boundary signatures; strict domain types, enums, unions, and newtypes instead of raw strings, `any`, untyped dicts/maps, or `mixed`.
+  - **Top-down & shallow:** High-level flow first, helpers below; one abstraction level per function; flatten nesting (`<= 3` levels) via early returns.
+  - **Parse, don't validate:** Parse raw inputs into domain types at edges; isolate pure core logic from I/O; prefer explicit options over boolean flags.
+  - **Reuse & clarity over cleverness:** Search existing code first; replace duplicate blocks or branch chains with shared helpers or lookup tables.
+  - **Domain naming & signal comments:** Intention-revealing names (ban `utils`/`manager`/`data`/`temp`); comment only non-obvious *why*, never *what*.
+  - **Explicit errors & zero leftovers:** Fail loudly with context (no swallowed errors or silent fallbacks); delete dead code, unused imports, and debug prints.
+- Use Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`).
+- **Hard Bans:**
+  - Never commit secrets, unpinned lockfile drift, weakened compiler/typechecker strictness, or suppressed checks (`any`, `@ts-ignore`, `# type: ignore`, `unwrap()` in prod) without a documented invariant.
+  - Never mark work done without running `{{CMD_CHECK}}` (`exit 0`) and verifying spec compliance.
+
+## Workflow & Memory (SDD Loop)
+1. Read `docs/STATE.md` and `docs/SPEC.md` at session start; search `docs/knowledge/` via `INDEX.md`.
+2. **Spec -> Clarify -> Plan:** Use `spec-feature` for new features/behavior changes (or add regression `AC-*` in `docs/SPEC.md` for small bugfixes); resolve `[NEEDS CLARIFICATION]` and get user approval before coding.
+3. **Slice & Test:** Use `implement-feature` to execute vertical slices from the approved spec with happy-path + failure/boundary tests tied to `AC-*`.
+4. **Verify & Reconcile:** Use `verify-and-commit` to run `{{CMD_CHECK}}`, audit spec compliance + diff craft, reconcile durable contracts into `docs/SPEC.md`, and update `docs/STATE.md`, `CHANGELOG.md`, and (if non-obvious) `docs/knowledge/`.
+5. Record major architectural trade-offs in `docs/adr/NNNN-<slug>.md`.
+
+## Project Skills
+Invoke local skills in `.agents/skills/` when their trigger matches:
+- `spec-feature` — drafting/clarifying a feature spec & slice plan before coding
+- `implement-feature` — executing approved spec slices with `AC-*` tests
+- `verify-and-commit` — `check`, spec-compliance & diff audit, spec/state sync, commit
+{{EXTRA_PROJECT_SKILLS}}
+
+## Definition of Done
+- [ ] Approved spec exists (`Status: Approved`, zero `[NEEDS CLARIFICATION]`) and every `AC-*` has matching code + passing test
+- [ ] Module boundaries in `docs/ARCHITECTURE.md` respected; zero unspec'd scope creep
+- [ ] Code & diff are 100% English and read cleanly top-down: shallow nesting, expressive types, zero duplication, dead code, or swallowed errors
+- [ ] `{{CMD_CHECK}}` passes cleanly after the final edit
+- [ ] Feature spec marked `Implemented`, durable contracts reconciled into `docs/SPEC.md`, `docs/STATE.md` and `CHANGELOG.md` updated

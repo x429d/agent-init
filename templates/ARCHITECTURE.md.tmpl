@@ -1,0 +1,25 @@
+# {{PROJECT_NAME}} — Architecture
+
+> Maps behavioral contracts from [SPEC.md](./SPEC.md) onto bounded modules. Keep in English.
+
+## 1. System Overview
+{{SYSTEM_OVERVIEW}}
+
+## 2. Module Boundaries & Dependency Rules
+| Module / Layer | Responsibility | May Import | Forbidden Imports |
+| :--- | :--- | :--- | :--- |
+| `{{LAYER_1_NAME}}` | {{LAYER_1_RESP}} | {{LAYER_1_ALLOWED}} | {{LAYER_1_FORBIDDEN}} |
+| `{{LAYER_2_NAME}}` | {{LAYER_2_RESP}} | {{LAYER_2_ALLOWED}} | {{LAYER_2_FORBIDDEN}} |
+| `{{LAYER_3_NAME}}` | {{LAYER_3_RESP}} | {{LAYER_3_ALLOWED}} | {{LAYER_3_FORBIDDEN}} |
+
+## 3. Data & Control Flow
+{{DATA_FLOW_SUMMARY}}
+
+## 4. Error Handling Strategy
+{{ERROR_HANDLING_STRATEGY}}
+
+## 5. Observability & Diagnostics
+{{OBSERVABILITY_NOTES}}
+
+## 6. Architecture Decision Records
+- [0001-initial-architecture.md](./adr/0001-initial-architecture.md)
