@@ -2,28 +2,41 @@
 set -euo pipefail
 
 WITH_CLAUDE=false
+WITH_HERMES=false
 ALL_SKILLS=false
 
 usage() {
   cat <<'EOF'
-Usage: install-global.sh [--with-claude] [--all-skills] [--help]
+Usage: install-global.sh [--all] [--with-claude] [--with-hermes] [--all-skills] [--help]
 
 Idempotently wires ~/.agents/skills/agent-init across supported AI coding harnesses:
-  - OpenCode / Codex / Cursor : native discovery at ~/.agents/skills/agent-init (no duplicate symlinks)
-  - Antigravity               : registered in ~/.gemini/config/skills.json
-  - Claude Code               : symlinked in ~/.claude/skills/ (with --with-claude)
+  - OpenCode / Codex / Cursor / Pi : native discovery at ~/.agents/skills/agent-init
+  - Antigravity                    : registered in ~/.gemini/config/skills.json
+  - Claude Code                    : symlinked in ~/.claude/skills/ (with --with-claude or --all)
+  - Hermes                         : symlinked in ~/.hermes/skills/ (with --with-hermes or --all)
 
 Options:
+  --all          Enable both --with-claude and --with-hermes
   --with-claude  Symlink agent-init into ~/.claude/skills/
-  --all-skills   With --with-claude, link all skills under ~/.agents/skills/ (default: agent-init only)
+  --with-hermes  Symlink agent-init into ~/.hermes/skills/
+  --all-skills   When symlinking, link all skills under ~/.agents/skills/ (default: agent-init only)
   -h, --help     Show this help message
 EOF
 }
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --all)
+      WITH_CLAUDE=true
+      WITH_HERMES=true
+      shift
+      ;;
     --with-claude)
       WITH_CLAUDE=true
+      shift
+      ;;
+    --with-hermes)
+      WITH_HERMES=true
       shift
       ;;
     --all-skills)
@@ -164,25 +177,27 @@ else:
 PY
 
 # 2. Avoid duplicate symlinks in harnesses that natively read ~/.agents/skills/
-for native_dir in "$HOME/.codex/skills/agent-init" "$HOME/.cursor/skills/agent-init" "$HOME/.config/opencode/skills/agent-init"; do
+for native_dir in "$HOME/.codex/skills/agent-init" "$HOME/.cursor/skills/agent-init" "$HOME/.config/opencode/skills/agent-init" "$HOME/.pi/agent/skills/agent-init"; do
   if [ -L "$native_dir" ] && [ "$(readlink "$native_dir")" = "$SKILLS_DIR/agent-init" ]; then
     rm "$native_dir"
     echo "[ok] Removed redundant symlink $native_dir (harness reads ~/.agents/skills natively)"
   fi
 done
 
-# 3. Claude Code per-skill symlink(s) (does not read ~/.agents/skills natively)
-if [ "$WITH_CLAUDE" = true ]; then
-  CLAUDE_SKILLS_DIR="$HOME/.claude/skills"
-  mkdir -p "$CLAUDE_SKILLS_DIR"
-  linked_count=0
+symlink_to_target_dir() {
+  local target_dir="$1"
+  local label="$2"
+  mkdir -p "$target_dir"
+  local linked_count=0
+
   if [ "$ALL_SKILLS" = true ]; then
     for dir in "$SKILLS_DIR"/*/; do
       [ -d "$dir" ] || continue
       [ -f "${dir}SKILL.md" ] || continue
-      skill_path="${dir%/}"
+      local skill_path="${dir%/}"
+      local skill_name
       skill_name="$(basename "$skill_path")"
-      dest="$CLAUDE_SKILLS_DIR/$skill_name"
+      local dest="$target_dir/$skill_name"
       if [ -L "$dest" ]; then
         ln -sfn "$skill_path" "$dest"
         linked_count=$((linked_count + 1))
@@ -194,7 +209,7 @@ if [ "$WITH_CLAUDE" = true ]; then
       fi
     done
   else
-    dest="$CLAUDE_SKILLS_DIR/agent-init"
+    local dest="$target_dir/agent-init"
     if [ -L "$dest" ]; then
       ln -sfn "$SKILLS_DIR/agent-init" "$dest"
       linked_count=1
@@ -205,15 +220,29 @@ if [ "$WITH_CLAUDE" = true ]; then
       linked_count=1
     fi
   fi
-  echo "[ok] Symlinked $linked_count skill(s) into $CLAUDE_SKILLS_DIR (Claude Code)"
+  echo "[ok] Symlinked $linked_count skill(s) into $target_dir ($label)"
+}
+
+# 3. Claude Code & Hermes skill symlinks
+if [ "$WITH_CLAUDE" = true ]; then
+  symlink_to_target_dir "$HOME/.claude/skills" "Claude Code"
+fi
+
+if [ "$WITH_HERMES" = true ]; then
+  symlink_to_target_dir "$HOME/.hermes/skills" "Hermes"
 fi
 
 echo ""
 echo "Status:"
-echo "  - OpenCode / Codex / Cursor : Ready (native discovery at $SKILLS_DIR/agent-init)"
-echo "  - Antigravity               : Ready (registered in $SKILLS_JSON)"
+echo "  - OpenCode / Codex / Cursor / Pi : Ready (native discovery at $SKILLS_DIR/agent-init)"
+echo "  - Antigravity                    : Ready (registered in $SKILLS_JSON)"
 if [ "$WITH_CLAUDE" = true ]; then
-  echo "  - Claude Code               : Ready (symlinked in $HOME/.claude/skills)"
+  echo "  - Claude Code                    : Ready (symlinked in $HOME/.claude/skills)"
 else
-  echo "  - Claude Code               : Optional (re-run with --with-claude)"
+  echo "  - Claude Code                    : Optional (re-run with --with-claude or --all)"
+fi
+if [ "$WITH_HERMES" = true ]; then
+  echo "  - Hermes                         : Ready (symlinked in $HOME/.hermes/skills)"
+else
+  echo "  - Hermes                         : Optional (re-run with --with-hermes or --all)"
 fi

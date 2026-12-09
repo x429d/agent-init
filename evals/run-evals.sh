@@ -305,11 +305,12 @@ fi
 
 if command -v node >/dev/null 2>&1; then
   CLI_INST="$TMP_ROOT/cli_install/agent-init"
-  if node "$ROOT_DIR/bin/cli.mjs" --help >/dev/null \
+  if node "$ROOT_DIR/bin/cli.mjs" --help | grep -F -- '--with-hermes' >/dev/null \
+    && node "$ROOT_DIR/bin/cli.mjs" --all --dry-run >/dev/null \
     && node "$ROOT_DIR/bin/cli.mjs" --no-wire --target "$CLI_INST" >/dev/null \
     && [ -f "$CLI_INST/SKILL.md" ] \
     && [ -f "$CLI_INST/templates/spec-check.sh.tmpl" ]; then
-    echo "[eval PASS] bin/cli.mjs --help and --target payload install"
+    echo "[eval PASS] bin/cli.mjs --help, --all --dry-run, and --target payload install"
     PASS=$((PASS + 1))
   else
     echo "[eval FAIL] bin/cli.mjs install check failed" >&2

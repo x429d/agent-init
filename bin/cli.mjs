@@ -40,7 +40,10 @@ function main() {
   if (!opts.noWire) {
     wireAntigravity(home, skillsParent, opts.dryRun);
     if (opts.withClaude) {
-      wireClaude(home, targetDir, opts.dryRun);
+      linkSkillIntoDir(path.join(home, ".claude", "skills"), targetDir, opts.dryRun);
+    }
+    if (opts.withHermes) {
+      linkSkillIntoDir(path.join(home, ".hermes", "skills"), targetDir, opts.dryRun);
     }
   }
 
@@ -52,6 +55,7 @@ function parseArgs(argv) {
     help: false,
     version: false,
     withClaude: false,
+    withHermes: false,
     noWire: false,
     dryRun: false,
     target: null,
@@ -63,8 +67,13 @@ function parseArgs(argv) {
       opts.help = true;
     } else if (arg === "-v" || arg === "--version") {
       opts.version = true;
+    } else if (arg === "--all") {
+      opts.withClaude = true;
+      opts.withHermes = true;
     } else if (arg === "--with-claude") {
       opts.withClaude = true;
+    } else if (arg === "--with-hermes") {
+      opts.withHermes = true;
     } else if (arg === "--no-wire") {
       opts.noWire = true;
     } else if (arg === "--dry-run") {
@@ -87,10 +96,12 @@ function printHelp() {
   console.log(`Usage: agent-init [options]
 
 Install the agent-init SDD skill into ~/.agents/skills/agent-init and wire
-Antigravity / OpenCode / Codex / Cursor (and optionally Claude Code).
+Antigravity / OpenCode / Codex / Cursor / Pi (and optionally Claude Code / Hermes).
 
 Options:
+  --all            Enable both --with-claude and --with-hermes
   --with-claude    Also link/copy into ~/.claude/skills/agent-init
+  --with-hermes    Also link/copy into ~/.hermes/skills/agent-init
   --target <dir>   Custom install directory (default: ~/.agents/skills/agent-init)
   --no-wire        Install skill files only without modifying harness configs
   --dry-run        Print planned actions without writing files
@@ -192,16 +203,15 @@ function wireAntigravity(home, skillsDir, dryRun) {
   console.log(`[ok] Wired Antigravity in ${skillsJson}`);
 }
 
-function wireClaude(home, targetDir, dryRun) {
-  const claudeSkillsDir = path.join(home, ".claude", "skills");
-  const dest = path.join(claudeSkillsDir, "agent-init");
+function linkSkillIntoDir(skillsDir, targetDir, dryRun) {
+  const dest = path.join(skillsDir, "agent-init");
 
   if (dryRun) {
     console.log(`[dry-run] Would link ${dest} -> ${targetDir}`);
     return;
   }
 
-  fs.mkdirSync(claudeSkillsDir, { recursive: true });
+  fs.mkdirSync(skillsDir, { recursive: true });
   if (fs.existsSync(dest) || isSymlink(dest)) {
     const stat = fs.lstatSync(dest);
     if (!stat.isSymbolicLink()) {
@@ -231,13 +241,18 @@ function isSymlink(p) {
 function printSummary(targetDir, opts) {
   console.log("");
   console.log("Status:");
-  console.log(`  - OpenCode / Codex / Cursor : Ready (native at ${targetDir})`);
+  console.log(`  - OpenCode / Codex / Cursor / Pi : Ready (native at ${targetDir})`);
   if (!opts.noWire) {
-    console.log("  - Antigravity               : Ready (~/.gemini/config/skills.json)");
+    console.log("  - Antigravity                    : Ready (~/.gemini/config/skills.json)");
     console.log(
       opts.withClaude
-        ? "  - Claude Code               : Ready (~/.claude/skills/agent-init)"
-        : "  - Claude Code               : Optional (re-run with --with-claude)",
+        ? "  - Claude Code                    : Ready (~/.claude/skills/agent-init)"
+        : "  - Claude Code                    : Optional (re-run with --with-claude or --all)",
+    );
+    console.log(
+      opts.withHermes
+        ? "  - Hermes                         : Ready (~/.hermes/skills/agent-init)"
+        : "  - Hermes                         : Optional (re-run with --with-hermes or --all)",
     );
   }
 }

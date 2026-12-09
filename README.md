@@ -2,7 +2,7 @@
 
 A Spec-Driven Development (SDD) bootstrap skill for AI coding agents. Initializes new repositories—or retrofits and upgrades existing ones—with a deterministic control plane, delta specs, strict Red->Green TDD, two-stage review, architecture boundary linters, and tailored project-local SDD skills with zero bloat.
 
-Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, and **Claude Code** ([agentskills.io](https://agentskills.io)) · [npm (`@x429d/agent-init`)](https://www.npmjs.com/package/@x429d/agent-init) · [GitHub](https://github.com/x429d/agent-init).
+Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, **Claude Code**, **Pi**, and **Hermes** ([agentskills.io](https://agentskills.io)) · [npm (`@x429d/agent-init`)](https://www.npmjs.com/package/@x429d/agent-init) · [GitHub](https://github.com/x429d/agent-init).
 
 ---
 
@@ -23,18 +23,18 @@ Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, and **Clau
 
 ```bash
 npx @x429d/agent-init
-# Also link Claude Code (~/.claude/skills/agent-init):
-npx @x429d/agent-init --with-claude
+# Also link Claude Code (~/.claude/skills) and Hermes (~/.hermes/skills):
+npx @x429d/agent-init --all
 ```
 
 Or install globally:
 
 ```bash
 npm install -g @x429d/agent-init
-agent-init --with-claude
+agent-init --all
 ```
 
-*(Supports `--dry-run`, `--no-wire`, and `--target <dir>`.)*
+*(Supports `--with-claude`, `--with-hermes`, `--all`, `--dry-run`, `--no-wire`, and `--target <dir>`.)*
 
 ### 2. Skills CLI (`skills.sh`)
 
@@ -46,14 +46,15 @@ npx skills add x429d/agent-init -g
 
 ```bash
 git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
-~/.agents/skills/agent-init/scripts/install-global.sh --with-claude
+~/.agents/skills/agent-init/scripts/install-global.sh --all
 ```
 
 ### How Harnesses Pick It Up
 
-- **OpenCode / Codex / Cursor:** Native discovery at `~/.agents/skills/agent-init` (zero duplicate symlinks).
+- **OpenCode / Codex / Cursor / Pi:** Native discovery at `~/.agents/skills/agent-init` and project `AGENTS.md` + `.agents/skills/` (zero duplicate symlinks).
 - **Antigravity:** Automatically registered in `~/.gemini/config/skills.json` by `npx @x429d/agent-init` (or `scripts/install-global.sh`).
-- **Claude Code:** Linked into `~/.claude/skills/agent-init` when `--with-claude` is passed.
+- **Claude Code:** Linked into `~/.claude/skills/agent-init` via `--with-claude` or `--all` (uses `@AGENTS.md` in `CLAUDE.md`).
+- **Hermes:** Native project `AGENTS.md` + `.agents/skills/`; globally linked into `~/.hermes/skills/agent-init` via `--with-hermes` or `--all` (or `skills.external_dirs: [~/.agents/skills]`).
 
 ---
 
@@ -116,7 +117,7 @@ git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
 | [examples/](./examples) | Sample instantiated [AGENTS.md](./examples/sample-agents.md) and [feature spec](./examples/sample-spec.md) |
 | [evals/](./evals) | Tier-1 deterministic checks ([run-evals.sh](./evals/run-evals.sh)) + Tier-2 [behavioral evals](./evals/behavioral/README.md) |
 | [bin/cli.mjs](./bin/cli.mjs) | Zero-dependency Node CLI for `npx` / `npm` installation across harnesses |
-| [scripts/install-global.sh](./scripts/install-global.sh) | Global bash wiring script for all 5 harnesses (Antigravity, Claude Code + native OpenCode/Codex/Cursor) |
+| [scripts/install-global.sh](./scripts/install-global.sh) | Global bash wiring script for all 7 harnesses (Antigravity, Claude Code, Hermes + native OpenCode/Codex/Cursor/Pi) |
 
 ---
 

@@ -6,8 +6,8 @@ description: >-
   minimal bloat. Use when the user asks to initialize a project, set up SDD
   specs, AGENTS.md, architecture boundaries, session state, unified check
   commands, and tailored project-local skills.
-version: "2.2.0"
-compatibility: "OpenCode, Antigravity, Codex, Cursor, Claude Code (agentskills.io)"
+version: "2.3.0"
+compatibility: "OpenCode, Antigravity, Codex, Cursor, Claude Code, Pi, Hermes (agentskills.io)"
 ---
 
 # Agent-Init (Spec-Driven Development)
@@ -19,7 +19,7 @@ Bootstrap or upgrade a Spec-Driven Development (SDD) control plane and walking s
 1. **Spec-First Truth, Routing & `analyze`:** Never write code before `REQ-*` / `AC-*` specs are free of `[NEEDS CLARIFICATION: ...]`, cross-checked against `SPEC.md` & `ARCHITECTURE.md` (`analyze`), and approved at Phase 3. Follow the routing matrix in [spec-driven-development.md](./references/spec-driven-development.md).
 2. **English-Only Repository:** Write **100% of repository artifacts in English**—code, comments, tests, docs, skills, scripts, configs, and commit messages—regardless of conversation language.
 3. **Hard Size & Signal Caps:** Root `AGENTS.md < 120` lines (`< 80` for `<pkg>/AGENTS.md`), skills `< 60` lines (**3–4** in `lean`, **3–5** in `full`), `docs/specs/*.md <= 120` lines, `docs/knowledge/* <= 50` lines, `.agents/STATE.md <= 40` lines (gitignored). Enforced deterministically via `./scripts/spec-check.sh` inside `check`.
-4. **Cross-OS & Cross-Harness Portability:** Keep skills `agentskills.io`-neutral (no proprietary tool names or XML). Write `CLAUDE.md` as a **1-line `@AGENTS.md` pointer** (works on Windows/macOS/Linux; never duplicate `AGENTS.md`). Create `.claude/skills/*` optionally when Claude Code is selected, and `.cursor/rules/00-sdd-core.mdc` (`<= 15` lines) when Cursor is selected in `full` profile.
+4. **Cross-OS & Cross-Harness Portability:** Keep skills `agentskills.io`-neutral (no proprietary tool names or XML) so they work identically in **OpenCode, Antigravity, Codex, Cursor, Claude Code, Pi, and Hermes**. Write `CLAUDE.md` as a **1-line `@AGENTS.md` pointer** (works on Windows/macOS/Linux; never duplicate `AGENTS.md`). Create `.claude/skills/*` optionally when Claude Code is selected, and `.cursor/rules/00-sdd-core.mdc` (`<= 15` lines) when Cursor is selected in `full` profile.
 5. **TDD (`Red -> Green`), Anti-Rationalization & Circuit Breaker:** Verify live (or `[OFFLINE-PINNED]`) versions. Enforce failing-first **Red -> Green -> Refactor** tests, anti-rationalization bans ([coding-standards.md](./references/coding-standards.md)), and a **3-attempt circuit breaker** (stop, log blocker to `.agents/STATE.md`, run Compound check, escalate).
 6. **Isolation & Safe Git:** Build features in a branch/worktree (never direct to `main`). Check `git status`, stage **explicit paths only** (ban `git add -A`), and honor pre-commit hooks and git signing.
 7. **Progressive Disclosure:** Load [stack-presets.md](./references/stack-presets.md) and **only** the matching `references/stacks/<lang>.md` file.
@@ -39,7 +39,7 @@ Load [spec-driven-development.md](./references/spec-driven-development.md). Ask 
 3. **Interfaces & Contracts:** Primary interface (CLI/API/UI/Lib) and key I/O/error contracts? *(default: typed CLI/service boundary)*
 4. **Stack & Policy:** Language/runtime + minimal stdlib-first vs ecosystem? *(default: strictly-typed stack, minimal deps)*
 5. **Profile & Verification:** `lean` (CLI/lib) vs `full` (app/team/monorepo + CI/hooks)? *(default: infer profile, strict typecheck + boundary linter)*
-6. **Git & Target Harnesses:** VCS/CI/hooks + target AI harnesses? *(default: git init + Conventional Commits; OpenCode, Antigravity, Codex, Cursor, Claude Code)*
+6. **Git & Target Harnesses:** VCS/CI/hooks + target AI harnesses? *(default: git init + Conventional Commits; OpenCode, Antigravity, Codex, Cursor, Claude Code, Pi, Hermes)*
 
 Resolve at most 3–5 `[NEEDS CLARIFICATION: <question + default>]` items before Phase 3 approval.
 
