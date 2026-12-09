@@ -202,6 +202,44 @@ mkdir -p "$C10/apps/web"
 python3 -c 'print("\n".join(["line"] * 80))' > "$C10/apps/web/AGENTS.md"
 assert_fail "Monorepo package AGENTS.md >= 80 lines fails" "$C10"
 
+# Case 11: Thin cross-harness adapters (CLAUDE.md symlink, .claude/skills symlink, Cursor rule) pass
+C11="$TMP_ROOT/c11"
+make_valid_repo "$C11"
+ln -s AGENTS.md "$C11/CLAUDE.md"
+mkdir -p "$C11/.claude/skills" "$C11/.cursor/rules"
+ln -s ../../.agents/skills/spec-feature "$C11/.claude/skills/spec-feature"
+sed 's/{{CMD_CHECK}}/make check/g' "$ROOT_DIR/templates/cursor-rule.mdc.tmpl" > "$C11/.cursor/rules/00-sdd-core.mdc"
+assert_pass "Valid thin cross-harness adapters pass" "$C11"
+
+# Case 12: Duplicated CLAUDE.md (> 5 lines without @AGENTS.md) fails
+C12="$TMP_ROOT/c12"
+make_valid_repo "$C12"
+python3 -c 'print("\n".join(["rule"] * 8))' > "$C12/CLAUDE.md"
+assert_fail "Duplicated non-pointer CLAUDE.md fails" "$C12"
+
+# Case 13: Oversized Cursor rule (> 15 lines) fails
+C13="$TMP_ROOT/c13"
+make_valid_repo "$C13"
+mkdir -p "$C13/.cursor/rules"
+python3 -c 'print("\n".join(["line"] * 16))' > "$C13/.cursor/rules/00-sdd-core.mdc"
+assert_fail "Cursor rule > 15 lines fails" "$C13"
+
+# Case 14: Broken .claude/skills symlink fails
+C14="$TMP_ROOT/c14"
+make_valid_repo "$C14"
+mkdir -p "$C14/.claude/skills"
+ln -s ../../.agents/skills/missing-skill "$C14/.claude/skills/missing-skill"
+assert_fail "Broken .claude/skills symlink fails" "$C14"
+
+# Case 15: install-global.sh CLI help exits cleanly
+if bash "$ROOT_DIR/scripts/install-global.sh" --help >/dev/null; then
+  echo "[eval PASS] install-global.sh --help exits 0"
+  PASS=$((PASS + 1))
+else
+  echo "[eval FAIL] install-global.sh --help failed" >&2
+  FAIL=$((FAIL + 1))
+fi
+
 echo ""
 echo "Eval summary: $PASS passed, $FAIL failed."
 if [ "$FAIL" -gt 0 ]; then

@@ -31,18 +31,18 @@ git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
 
 ### Harness Wiring
 
-- **OpenCode / Codex / Cursor:** Automatically discovered from `~/.agents/skills/agent-init`.
-- **Antigravity:** Register the resolved path in `~/.gemini/config/skills.json` using the included idempotent helper:
+- **All 5 Harnesses in One Command (Recommended):**
 
 ```bash
-~/.agents/skills/agent-init/scripts/install-global.sh
+~/.agents/skills/agent-init/scripts/install-global.sh --all-harnesses
 ```
 
-- **Claude Code (optional):** Pass `--with-claude` to symlink global skills into `~/.claude/skills/`:
+- **What gets wired:**
+  - **OpenCode / Codex / Cursor:** Native discovery via `~/.agents/skills/agent-init` (plus symlinks into detected `~/.codex/skills`, `~/.cursor/skills`, `~/.config/opencode/skills`).
+  - **Antigravity:** Registers the resolved absolute path in `~/.gemini/config/skills.json`.
+  - **Claude Code:** Symlinks `agent-init` into `~/.claude/skills/agent-init` (use `--with-claude` for Claude only).
 
-```bash
-~/.agents/skills/agent-init/scripts/install-global.sh --with-claude
-```
+> Bootstrapped repos also include thin cross-harness adapters by default: `AGENTS.md`, `CLAUDE.md -> AGENTS.md`, `.claude/skills/*`, and `.cursor/rules/00-sdd-core.mdc`.
 
 ---
 

@@ -91,7 +91,30 @@ if [ -f "docs/STATE.md" ]; then
   check_no_placeholders "docs/STATE.md"
 fi
 
-# 2. Project-local skills (< 60 lines each)
+# 2. Thin cross-harness adapters (never duplicate AGENTS.md)
+if [ -e "CLAUDE.md" ] && [ ! -L "CLAUDE.md" ]; then
+  check_max_lines_le "CLAUDE.md" 5
+  if ! grep -Fq '@AGENTS.md' "CLAUDE.md"; then
+    fail "CLAUDE.md must be a symlink to AGENTS.md or a <=5 line pointer containing @AGENTS.md"
+  fi
+elif [ -L "CLAUDE.md" ] && [ ! -e "CLAUDE.md" ]; then
+  fail "CLAUDE.md is a broken symlink"
+fi
+
+if [ -f ".cursor/rules/00-sdd-core.mdc" ]; then
+  check_max_lines_le ".cursor/rules/00-sdd-core.mdc" 15
+  check_no_placeholders ".cursor/rules/00-sdd-core.mdc"
+fi
+
+if [ -d ".claude/skills" ]; then
+  while IFS= read -r -d '' claude_skill; do
+    if [ -L "$claude_skill" ] && [ ! -e "$claude_skill" ]; then
+      fail "Broken Claude skill symlink: $claude_skill"
+    fi
+  done < <(find ".claude/skills" -mindepth 1 -maxdepth 1 -print0)
+fi
+
+# 3. Project-local skills (< 60 lines each)
 if [ -d ".agents/skills" ]; then
   while IFS= read -r -d '' skill_file; do
     check_max_lines_lt "$skill_file" 60
@@ -99,7 +122,7 @@ if [ -d ".agents/skills" ]; then
   done < <(find ".agents/skills" -mindepth 2 -maxdepth 2 -name "SKILL.md" -print0)
 fi
 
-# 3. Feature specs (docs/specs/*.md)
+# 4. Feature specs (docs/specs/*.md)
 if [ -d "docs/specs" ]; then
   while IFS= read -r -d '' fspec; do
     base="$(basename "$fspec")"
@@ -130,7 +153,7 @@ if [ -d "docs/specs" ]; then
   done < <(find "docs/specs" -maxdepth 1 -name "*.md" -print0)
 fi
 
-# 4. Knowledge base files (<= 50 lines each, excluding INDEX.md)
+# 5. Knowledge base files (<= 50 lines each, excluding INDEX.md)
 if [ -d "docs/knowledge" ]; then
   while IFS= read -r -d '' kfile; do
     base="$(basename "$kfile")"
@@ -140,7 +163,7 @@ if [ -d "docs/knowledge" ]; then
   done < <(find "docs/knowledge" -maxdepth 1 -name "*.md" -print0)
 fi
 
-# 5. Monorepo workspace package overrides (apps/*, packages/*)
+# 6. Monorepo workspace package overrides (apps/*, packages/*)
 for ws_root in apps packages; do
   if [ -d "$ws_root" ]; then
     while IFS= read -r -d '' pkg_agents; do
