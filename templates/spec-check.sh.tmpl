@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Deterministic Spec-Driven Development (SDD) control-plane validator.
+# Compatible with bash 3.2+ (macOS default) and Linux CI.
+
+ERRORS=0
+
+fail() {
+  echo "[spec-check] FAIL: $1" >&2
+  ERRORS=$((ERRORS + 1))
+}
+
+line_count() {
+  wc -l < "$1" | tr -d '[:space:]'
+}
+
+check_max_lines_lt() {
+  local file="$1"
+  local limit="$2"
+  local count
+  count="$(line_count "$file")"
+  if [ "$count" -ge "$limit" ]; then
+    fail "$file has $count lines (must be < $limit)"
+  fi
+}
+
+check_max_lines_le() {
+  local file="$1"
+  local limit="$2"
+  local count
+  count="$(line_count "$file")"
+  if [ "$count" -gt "$limit" ]; then
+    fail "$file has $count lines (must be <= $limit)"
+  fi
+}
+
+has_open_clarifications() {
+  local file="$1"
+  # Ignore instructional blockquotes ('>') so guidance lines never false-positive.
+  if grep -Ev '^[[:space:]]*>' "$file" | grep -Fq '[NEEDS CLARIFICATION:'; then
+    return 0
+  fi
+  return 1
+}
+
+check_no_placeholders() {
+  local file="$1"
+  if grep -Eq '\{\{[A-Z0-9_]+\}\}' "$file"; then
+    fail "$file contains unresolved template placeholder {{...}}"
+  fi
+}
+
+check_spec_doc() {
+  local spec_file="$1"
+  if [ ! -f "$spec_file" ]; then
+    fail "Missing required file: $spec_file"
+    return
+  fi
+  check_no_placeholders "$spec_file"
+  if has_open_clarifications "$spec_file"; then
+    fail "$spec_file contains unresolved [NEEDS CLARIFICATION: ...] markers"
+  fi
+  if ! grep -Eq 'REQ-[0-9]+' "$spec_file"; then
+    fail "$spec_file must define at least one REQ-NN requirement"
+  fi
+  if ! grep -Eq 'AC-[0-9]+' "$spec_file"; then
+    fail "$spec_file must define at least one AC-* acceptance criterion"
+  fi
+}
+
+# 1. Core control-plane files
+if [ ! -f "AGENTS.md" ]; then
+  fail "Missing required file: AGENTS.md"
+else
+  check_max_lines_lt "AGENTS.md" 120
+  check_no_placeholders "AGENTS.md"
+fi
+
+if [ ! -f "docs/ARCHITECTURE.md" ]; then
+  fail "Missing required file: docs/ARCHITECTURE.md"
+else
+  check_no_placeholders "docs/ARCHITECTURE.md"
+fi
+
+check_spec_doc "docs/SPEC.md"
+
+# Optional gitignored local session memory
+if [ -f "docs/STATE.md" ]; then
+  check_max_lines_le "docs/STATE.md" 40
+  check_no_placeholders "docs/STATE.md"
+fi
+
+# 2. Project-local skills (< 60 lines each)
+if [ -d ".agents/skills" ]; then
+  while IFS= read -r -d '' skill_file; do
+    check_max_lines_lt "$skill_file" 60
+    check_no_placeholders "$skill_file"
+  done < <(find ".agents/skills" -mindepth 2 -maxdepth 2 -name "SKILL.md" -print0)
+fi
+
+# 3. Feature specs (docs/specs/*.md)
+if [ -d "docs/specs" ]; then
+  while IFS= read -r -d '' fspec; do
+    base="$(basename "$fspec")"
+    [ "$base" = "_template.md" ] && continue
+
+    check_max_lines_le "$fspec" 120
+    check_no_placeholders "$fspec"
+
+    status_line="$(grep -E '^\- \*\*Status:\*\*' "$fspec" | head -n 1 || true)"
+    case "$status_line" in
+      *Approved*|*"In Progress"*|*Implemented*)
+        if has_open_clarifications "$fspec"; then
+          fail "$fspec has open [NEEDS CLARIFICATION: ...] despite status ($status_line)"
+        fi
+        if ! grep -Eq 'AC-[0-9]+' "$fspec"; then
+          fail "$fspec must define at least one AC-* criterion"
+        fi
+        ;;
+    esac
+
+    case "$status_line" in
+      *Implemented*)
+        if grep -Eq '^[[:space:]]*- \[ \] \*\*AC-' "$fspec"; then
+          fail "$fspec is marked Implemented but still has unchecked - [ ] **AC-* criteria"
+        fi
+        ;;
+    esac
+  done < <(find "docs/specs" -maxdepth 1 -name "*.md" -print0)
+fi
+
+# 4. Knowledge base files (<= 50 lines each, excluding INDEX.md)
+if [ -d "docs/knowledge" ]; then
+  while IFS= read -r -d '' kfile; do
+    base="$(basename "$kfile")"
+    check_no_placeholders "$kfile"
+    [ "$base" = "INDEX.md" ] && continue
+    check_max_lines_le "$kfile" 50
+  done < <(find "docs/knowledge" -maxdepth 1 -name "*.md" -print0)
+fi
+
+# 5. Monorepo workspace package overrides (apps/*, packages/*)
+for ws_root in apps packages; do
+  if [ -d "$ws_root" ]; then
+    while IFS= read -r -d '' pkg_agents; do
+      check_max_lines_lt "$pkg_agents" 80
+      check_no_placeholders "$pkg_agents"
+    done < <(find "$ws_root" -mindepth 2 -maxdepth 2 -name "AGENTS.md" -print0)
+
+    while IFS= read -r -d '' pkg_spec; do
+      check_spec_doc "$pkg_spec"
+    done < <(find "$ws_root" -mindepth 3 -maxdepth 3 -path "*/docs/SPEC.md" -print0)
+  fi
+done
+
+if [ "$ERRORS" -gt 0 ]; then
+  echo "[spec-check] Failed with $ERRORS error(s)." >&2
+  exit 1
+fi
+
+echo "[spec-check] All SDD control-plane checks passed."

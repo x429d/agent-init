@@ -1,0 +1,9 @@
+---
+description: SDD control-plane pointer (single source of truth in AGENTS.md)
+alwaysApply: true
+---
+
+Follow [AGENTS.md](../../AGENTS.md) as the single source of truth for SDD workflow, module boundaries, strict typing, and coding standards.
+
+- Spec-first rule: never implement unapproved features; check [docs/SPEC.md](../../docs/SPEC.md) and `docs/specs/*.md` first.
+- Always run `{{CMD_CHECK}}` (which includes `./scripts/spec-check.sh`) before declaring any task done.
