@@ -1,5 +1,10 @@
 # agent-init
 
+[![CI](https://github.com/x429d/agent-init/actions/workflows/ci.yml/badge.svg)](https://github.com/x429d/agent-init/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/%40x429d%2Fagent-init?label=npm&color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/@x429d/agent-init)
+[![Node](https://img.shields.io/badge/Node-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 A Spec-Driven Development (SDD) bootstrap skill for AI coding agents. Initializes new repositories—or retrofits and upgrades existing ones—with a deterministic control plane, delta specs, strict Red->Green TDD, two-stage review, architecture boundary linters, and tailored project-local SDD skills with zero bloat.
 
 Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, **Claude Code**, **Pi**, and **Hermes** ([agentskills.io](https://agentskills.io)) · [npm (`@x429d/agent-init`)](https://www.npmjs.com/package/@x429d/agent-init) · [GitHub](https://github.com/x429d/agent-init).
