@@ -1,6 +1,6 @@
 # Spec NNNN: {{FEATURE_TITLE}}
 
-> Keep in English and concise (`<= 120` lines). Resolve all open clarifications and run `analyze` before changing Status to `Approved`.
+> Keep in English and concise (`<= 120` lines). Record sensible defaults under `Assumptions`, run `analyze`, and proceed autonomously unless a true high-stakes blocker exists.
 
 - **Status:** Draft | Approved | In Progress | Implemented | Superseded
 - **Parent Spec:** [SPEC.md](../SPEC.md)
@@ -16,8 +16,9 @@
 - **MODIFIED:** None *(or exact contract/invariant change)*
 - **REMOVED:** None *(or deprecated behavior removed)*
 
-## 3. Open Clarifications
-- None *(while `Draft`, list any `[NEEDS CLARIFICATION` blockers using `question + default` and resolve before `Approved`)*
+## 3. Assumptions & Blockers
+- **Assumptions:** {{DEFAULT_ASSUMPTIONS}}
+- **Open Blockers:** None *(use `[NEEDS CLARIFICATION` only for destructive, breaking, or security blockers)*
 
 ## 4. Domain Contracts & Edge Cases
 - **Types / Interfaces:** {{CONTRACTS_SUMMARY}}

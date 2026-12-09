@@ -17,8 +17,9 @@
 - **MODIFIED:** None
 - **REMOVED:** None
 
-## 3. Open Clarifications
-- None
+## 3. Assumptions & Blockers
+- **Assumptions:** `retryAfterMs` rounds up to integer milliseconds (`Math.ceil`).
+- **Open Blockers:** None
 
 ## 4. Domain Contracts & Edge Cases
 - **Types / Interfaces:**

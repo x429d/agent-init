@@ -27,7 +27,8 @@ Run via `make` (never invent ad-hoc commands):
 
 ## Conventions & Hard Rules
 - **English-only repo (everything):** Write all code, comments, tests, docs, skills, and commits in English.
-- **Spec-First & Red -> Green TDD:** Never write feature code without an approved spec; write each `AC-*` test first and observe it fail (Red) before implementing (Green).
+- **Autonomous Spec-First (SDD):** Author and self-approve `docs/specs/NNNN-<slug>.md` (incl. `Assumptions` and `analyze`) *before* coding, then proceed directly to `implement-feature` and `verify-and-commit` without stopping to ask on routine design choices. Interrupt **only** for destructive/breaking changes, security ambiguity, contradictions, or after 3 failed fix attempts.
+- **Strict TDD (Red -> Green):** Write each `AC-*` test first and observe it fail (Red) before implementing (Green).
 - **Anti-Rationalization & Circuit Breaker:** Never skip tests ("too small"), suppress checks (`any`/`@ts-ignore`), or alter specs silently. Max **3** fix attempts -> stop, log blocker in `.agents/STATE.md`, and escalate.
 - **Isolation & Safe Git:** Build features on `feat/<slug>` branch or `git worktree`; stage explicit paths only (ban `git add -A`); respect hooks/signing.
 

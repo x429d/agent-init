@@ -178,7 +178,7 @@ cp "$ROOT_DIR/examples/sample-spec.md" "$C5/docs/specs/0001-bad.md"
 python3 - "$C5/docs/specs/0001-bad.md" <<'PY'
 import sys
 p = sys.argv[1]
-t = open(p).read().replace("- None", "- [NEEDS CLARIFICATION: What is max burst?]")
+t = open(p).read().replace("- **Open Blockers:** None", "- **Open Blockers:** [NEEDS CLARIFICATION: What is max burst?]")
 open(p, "w").write(t)
 PY
 assert_fail "Approved spec with open clarification fails" "$C5"

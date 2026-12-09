@@ -65,14 +65,14 @@ git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
 
 ## Workflow
 
-`agent-init` runs in **6 gated phases** (or fast-paths via **Upgrade / Refresh Mode** on `# agent-init: v*` repos):
+`agent-init` runs in **6 autonomous-by-default phases** (or fast-paths via **Upgrade / Refresh Mode** on `# agent-init: v*` repos):
 
 ```text
-1. Discovery & Spec Interview  ──▶  6 compact questions (incl. lean/full profile) + clarifications
+1. Infer & Triage              ──▶  Infer repo/prompt defaults (ask only 1–3 uninferable basics if blank)
 2. Freshness / Brownfield Audit──▶  Per-stack references/stacks/<lang>.md ([OFFLINE-PINNED] fallback)
-3. Spec & Blueprint Gate       ──▶  Approve SPEC draft (REQ/AC), tree, boundary linter & merge diffs
+3. Internal `analyze` Check    ──▶  Cross-check SPEC & Blueprint -> auto-proceed (pause only on blockers)
 4. Scaffold & Walking Skeleton ──▶  Control plane + scripts/spec-check.sh + Red->Green AC-* tests
-5. Local SDD Skills & Adapters ──▶  spec-feature (analyze), implement-feature (TDD), verify-and-commit
+5. Autonomous Local SDD Skills ──▶  spec-feature (self-approve+analyze), implement-feature, verify-and-commit
 6. Green Baseline & Safe Commit──▶  Unified `check` (incl. spec-check.sh), explicit git add, commit
 ```
 
