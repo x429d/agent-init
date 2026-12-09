@@ -2,7 +2,7 @@
 
 A Spec-Driven Development (SDD) bootstrap skill for AI coding agents. Initializes new repositories—or retrofits and upgrades existing ones—with a deterministic control plane, delta specs, strict Red->Green TDD, two-stage review, architecture boundary linters, and tailored project-local SDD skills with zero bloat.
 
-Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, and **Claude Code** ([agentskills.io](https://agentskills.io)).
+Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, and **Claude Code** ([agentskills.io](https://agentskills.io)) · [npm (`@x429d/agent-init`)](https://www.npmjs.com/package/@x429d/agent-init) · [GitHub](https://github.com/x429d/agent-init).
 
 ---
 
@@ -19,43 +19,41 @@ Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, and **Clau
 
 ## Installation
 
-### Option 1: Skills CLI (`npx skills`)
+### 1. `npx` / `npm` (Recommended — installs skill & wires harnesses)
+
+```bash
+npx @x429d/agent-init
+# Also link Claude Code (~/.claude/skills/agent-init):
+npx @x429d/agent-init --with-claude
+```
+
+Or install globally:
+
+```bash
+npm install -g @x429d/agent-init
+agent-init --with-claude
+```
+
+*(Supports `--dry-run`, `--no-wire`, and `--target <dir>`.)*
+
+### 2. Skills CLI (`skills.sh`)
 
 ```bash
 npx skills add x429d/agent-init -g
 ```
 
-### Option 2: npm / `npx`
-
-```bash
-npx @x429d/agent-init
-# Or also wire Claude Code (~/.claude/skills/agent-init):
-npx @x429d/agent-init --with-claude
-# Or install globally:
-npm install -g @x429d/agent-init
-```
-
-### Option 3: Manual `git clone`
+### 3. Manual (`git clone`)
 
 ```bash
 git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
 ~/.agents/skills/agent-init/scripts/install-global.sh --with-claude
 ```
 
-### Harness Wiring
+### How Harnesses Pick It Up
 
-- **OpenCode / Codex / Cursor:** Native discovery at `~/.agents/skills/agent-init` (zero duplicate symlinks needed).
-- **Antigravity:** Register the resolved path in `~/.gemini/config/skills.json`:
-
-```bash
-~/.agents/skills/agent-init/scripts/install-global.sh
-```
-
-- **Claude Code:** Pass `--with-claude` to symlink `agent-init` into `~/.claude/skills/agent-init`:
-
-```bash
-~/.agents/skills/agent-init/scripts/install-global.sh --with-claude
-```
+- **OpenCode / Codex / Cursor:** Native discovery at `~/.agents/skills/agent-init` (zero duplicate symlinks).
+- **Antigravity:** Automatically registered in `~/.gemini/config/skills.json` by `npx @x429d/agent-init` (or `scripts/install-global.sh`).
+- **Claude Code:** Linked into `~/.claude/skills/agent-init` when `--with-claude` is passed.
 
 ---
 
