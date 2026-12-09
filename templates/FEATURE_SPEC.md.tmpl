@@ -1,6 +1,6 @@
 # Spec NNNN: {{FEATURE_TITLE}}
 
-> Keep in English and concise (`<= 120` lines). Resolve all `[NEEDS CLARIFICATION]` markers before changing Status to `Approved`.
+> Keep in English and concise (`<= 120` lines). Resolve all open clarifications and run `analyze` before changing Status to `Approved`.
 
 - **Status:** Draft | Approved | In Progress | Implemented | Superseded
 - **Parent Spec:** [SPEC.md](../SPEC.md)
@@ -11,22 +11,27 @@
 - **Non-Goals:**
   - {{NON_GOAL_1}}
 
-## 2. Open Clarifications
+## 2. Spec Delta (vs docs/SPEC.md)
+- **ADDED:** {{ADDED_BEHAVIOR}}
+- **MODIFIED:** None *(or exact contract/invariant change)*
+- **REMOVED:** None *(or deprecated behavior removed)*
+
+## 3. Open Clarifications
 - None *(while `Draft`, list any `[NEEDS CLARIFICATION` blockers using `question + default` and resolve before `Approved`)*
 
-## 3. Domain Contracts & Edge Cases
+## 4. Domain Contracts & Edge Cases
 - **Types / Interfaces:** {{CONTRACTS_SUMMARY}}
 - **Failure Modes & Edge Cases:**
   - {{EDGE_CASE_1}}
 
-## 4. Acceptance Criteria
+## 5. Acceptance Criteria
 - [ ] **AC-1:** Given {{PRECONDITION_1}}, when {{ACTION_1}}, then {{OUTCOME_1}}. *(Test: {{TEST_REF_1}})*
 - [ ] **AC-2:** Given {{INVALID_OR_FAILURE_PRECONDITION}}, when {{ACTION_2}}, then {{EXPLICIT_ERROR_OUTCOME}}. *(Test: {{TEST_REF_2}})*
 
-## 5. Implementation Slices
+## 6. Implementation Slices
 1. **Slice 1 (`AC-1`, `AC-2`):** {{SLICE_1_MODULES_AND_TASKS}}
 
-## 6. Reconciliation Checklist
-- [ ] Every `AC-*` has passing happy-path and failure/boundary tests
-- [ ] `git diff` contains zero unspec'd behavior changes
-- [ ] Status set to `Implemented` and durable contracts synced to `docs/SPEC.md`
+## 7. Reconciliation Checklist
+- [ ] Cross-checked against `docs/SPEC.md` & `docs/ARCHITECTURE.md` (`analyze` pass clean)
+- [ ] Every `AC-*` passed Red->Green TDD and is referenced in tests
+- [ ] Two-stage review clean; durable delta synced to `docs/SPEC.md` and spec archived to `docs/specs/archive/`

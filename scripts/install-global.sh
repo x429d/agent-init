@@ -2,34 +2,27 @@
 set -euo pipefail
 
 WITH_CLAUDE=false
-ALL_HARNESSES=false
 ALL_SKILLS=false
 
 usage() {
   cat <<'EOF'
-Usage: install-global.sh [--all-harnesses] [--with-claude] [--all-skills] [--help]
+Usage: install-global.sh [--with-claude] [--all-skills] [--help]
 
 Idempotently wires ~/.agents/skills/agent-init across supported AI coding harnesses:
-  - OpenCode / Codex / Cursor : native discovery at ~/.agents/skills/agent-init
+  - OpenCode / Codex / Cursor : native discovery at ~/.agents/skills/agent-init (no duplicate symlinks)
   - Antigravity               : registered in ~/.gemini/config/skills.json
-  - Claude Code               : symlinked in ~/.claude/skills/ (with --with-claude or --all-harnesses)
+  - Claude Code               : symlinked in ~/.claude/skills/ (with --with-claude)
 
 Options:
-  --all-harnesses  Wire Antigravity + Claude Code + any detected Codex/Cursor/OpenCode skill dirs
-  --with-claude    Symlink agent-init into ~/.claude/skills/
-  --all-skills     When symlinking, link all skills under ~/.agents/skills/ (default: agent-init only)
-  -h, --help       Show this help message
+  --with-claude  Symlink agent-init into ~/.claude/skills/
+  --all-skills   With --with-claude, link all skills under ~/.agents/skills/ (default: agent-init only)
+  -h, --help     Show this help message
 EOF
 }
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --with-claude)
-      WITH_CLAUDE=true
-      shift
-      ;;
-    --all-harnesses)
-      ALL_HARNESSES=true
       WITH_CLAUDE=true
       shift
       ;;
@@ -170,20 +163,26 @@ else:
     print(f"[ok] {skills_json} already configured for {skills_dir}")
 PY
 
-symlink_to_target_dir() {
-  local target_dir="$1"
-  local label="$2"
-  mkdir -p "$target_dir"
-  local linked_count=0
+# 2. Avoid duplicate symlinks in harnesses that natively read ~/.agents/skills/
+for native_dir in "$HOME/.codex/skills/agent-init" "$HOME/.cursor/skills/agent-init" "$HOME/.config/opencode/skills/agent-init"; do
+  if [ -L "$native_dir" ] && [ "$(readlink "$native_dir")" = "$SKILLS_DIR/agent-init" ]; then
+    rm "$native_dir"
+    echo "[ok] Removed redundant symlink $native_dir (harness reads ~/.agents/skills natively)"
+  fi
+done
 
+# 3. Claude Code per-skill symlink(s) (does not read ~/.agents/skills natively)
+if [ "$WITH_CLAUDE" = true ]; then
+  CLAUDE_SKILLS_DIR="$HOME/.claude/skills"
+  mkdir -p "$CLAUDE_SKILLS_DIR"
+  linked_count=0
   if [ "$ALL_SKILLS" = true ]; then
     for dir in "$SKILLS_DIR"/*/; do
       [ -d "$dir" ] || continue
       [ -f "${dir}SKILL.md" ] || continue
-      local skill_path="${dir%/}"
-      local skill_name
+      skill_path="${dir%/}"
       skill_name="$(basename "$skill_path")"
-      local dest="$target_dir/$skill_name"
+      dest="$CLAUDE_SKILLS_DIR/$skill_name"
       if [ -L "$dest" ]; then
         ln -sfn "$skill_path" "$dest"
         linked_count=$((linked_count + 1))
@@ -195,32 +194,18 @@ symlink_to_target_dir() {
       fi
     done
   else
-    local skill_path="$SKILLS_DIR/agent-init"
-    local dest="$target_dir/agent-init"
+    dest="$CLAUDE_SKILLS_DIR/agent-init"
     if [ -L "$dest" ]; then
-      ln -sfn "$skill_path" "$dest"
+      ln -sfn "$SKILLS_DIR/agent-init" "$dest"
       linked_count=1
     elif [ -e "$dest" ]; then
       echo "[warn] Skipping $dest (non-symlink already exists)"
     else
-      ln -s "$skill_path" "$dest"
+      ln -s "$SKILLS_DIR/agent-init" "$dest"
       linked_count=1
     fi
   fi
-
-  echo "[ok] Symlinked $linked_count skill(s) into $target_dir ($label)"
-}
-
-# 2. Claude Code per-skill symlink(s)
-if [ "$WITH_CLAUDE" = true ]; then
-  symlink_to_target_dir "$HOME/.claude/skills" "Claude Code"
-fi
-
-# 3. Additional detected harness skill dirs when --all-harnesses is passed
-if [ "$ALL_HARNESSES" = true ]; then
-  [ -d "$HOME/.codex" ] && symlink_to_target_dir "$HOME/.codex/skills" "Codex"
-  [ -d "$HOME/.cursor" ] && symlink_to_target_dir "$HOME/.cursor/skills" "Cursor"
-  [ -d "$HOME/.config/opencode" ] && symlink_to_target_dir "$HOME/.config/opencode/skills" "OpenCode"
+  echo "[ok] Symlinked $linked_count skill(s) into $CLAUDE_SKILLS_DIR (Claude Code)"
 fi
 
 echo ""
@@ -230,5 +215,5 @@ echo "  - Antigravity               : Ready (registered in $SKILLS_JSON)"
 if [ "$WITH_CLAUDE" = true ]; then
   echo "  - Claude Code               : Ready (symlinked in $HOME/.claude/skills)"
 else
-  echo "  - Claude Code               : Optional (re-run with --with-claude or --all-harnesses)"
+  echo "  - Claude Code               : Optional (re-run with --with-claude)"
 fi

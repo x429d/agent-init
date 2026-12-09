@@ -1,6 +1,6 @@
 # agent-init
 
-A Spec-Driven Development (SDD) bootstrap skill for AI coding agents. Initializes new repositories—or retrofits existing ones non-destructively—with a deterministic control plane, living specs, architecture boundary linters, unified verification gates, and tailored project-local SDD skills with zero bloat.
+A Spec-Driven Development (SDD) bootstrap skill for AI coding agents. Initializes new repositories—or retrofits and upgrades existing ones—with a deterministic control plane, delta specs, strict Red->Green TDD, two-stage review, architecture boundary linters, and tailored project-local SDD skills with zero bloat.
 
 Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, and **Claude Code** ([agentskills.io](https://agentskills.io)).
 
@@ -8,16 +8,12 @@ Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, and **Clau
 
 ## Why `agent-init`?
 
-Most AI-generated repos drift quickly: specs go stale, architecture boundaries erode, `STATE.md` causes merge conflicts, and agents get stuck in fix loops or jump straight into coding without resolving ambiguity.
-
-`agent-init` solves this from commit #1:
-
-- **Spec-First Truth & Routing Matrix:** Full `spec-feature` for new features/contracts, fast regression `AC-*` in `docs/SPEC.md` for small bugfixes, `check`-only for pure refactors.
-- **Deterministic `spec-check.sh` Gate:** Built right into `check`—enforces line caps (`AGENTS.md < 120`, skills `< 60`, feature specs `<= 120`, `STATE.md <= 40`), bans `[NEEDS CLARIFICATION: ...]` in `Approved`/`Implemented` specs, and blocks unchecked `AC-*` boxes in `Implemented` specs.
-- **`lean` vs `full` Profiles & Conflict-Free `STATE.md`:** `docs/STATE.md` is gitignored local session memory (zero branch conflicts); shared milestones live in `docs/SPEC.md` and `CHANGELOG.md`.
-- **Brownfield Reverse-Spec, Safe Merge & Ratcheting:** Never clobbers existing configs; merges additively after approval, extracts observed contracts, and ratchets strict typing/linting on new/touched files.
-- **Enforced Architecture Boundaries & Circuit Breaker:** Configures `import-linter`, `dependency-cruiser`, `depguard`, `deptrac`, or workspace crate isolation, plus a **3-attempt circuit breaker** in `implement-feature`.
-- **Thin Harness Adapters & Monorepo Support:** Symlinks `.claude/skills/*` and `CLAUDE.md -> AGENTS.md`, optional `.cursor/rules/00-sdd-core.mdc`, and `<pkg>/AGENTS.md` overrides (`< 80` lines).
+- **Spec-First Truth, Delta Specs & `analyze`:** Feature specs define `ADDED` / `MODIFIED` / `REMOVED` deltas against `docs/SPEC.md`, pass a read-only `analyze` cross-check before approval, and archive into `docs/specs/archive/` when done.
+- **Deterministic `spec-check.sh` Gate:** Built into `check`—enforces line caps, bans `[NEEDS CLARIFICATION: ...]` in `Approved`/`Implemented` specs, verifies `CLAUDE.md` is a `@AGENTS.md` pointer (not a duplicate), and confirms `AC-*` IDs in `Implemented` specs are actually referenced in test files.
+- **Red -> Green TDD, Anti-Rationalization & Circuit Breaker:** Requires failing-first tests, blocks common LLM excuses, isolates features in branches/worktrees, and stops after **3** failed fix attempts.
+- **Two-Stage Review & Compound Loop:** Splits `verify-and-commit` into Pass 1 (Spec Compliance) and Pass 2 (Code Quality) in a fresh context when available, then captures non-obvious traps in `docs/knowledge/gotchas.md`.
+- **`lean` vs `full` Profiles & Conflict-Free `.agents/STATE.md`:** Local session state lives in gitignored `.agents/STATE.md`; shared milestones live in `docs/SPEC.md` and `CHANGELOG.md`.
+- **Brownfield Ratcheting, Safe Staging & `upgrade` Mode:** Preserves existing configs, ratchets strictness on new/touched files, bans `git add -A`, and supports non-destructive infra refreshes (`# agent-init: v*`).
 
 ---
 
@@ -31,32 +27,32 @@ git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
 
 ### Harness Wiring
 
-- **All 5 Harnesses in One Command (Recommended):**
+- **OpenCode / Codex / Cursor:** Native discovery at `~/.agents/skills/agent-init` (zero duplicate symlinks needed).
+- **Antigravity:** Register the resolved path in `~/.gemini/config/skills.json`:
 
 ```bash
-~/.agents/skills/agent-init/scripts/install-global.sh --all-harnesses
+~/.agents/skills/agent-init/scripts/install-global.sh
 ```
 
-- **What gets wired:**
-  - **OpenCode / Codex / Cursor:** Native discovery via `~/.agents/skills/agent-init` (plus symlinks into detected `~/.codex/skills`, `~/.cursor/skills`, `~/.config/opencode/skills`).
-  - **Antigravity:** Registers the resolved absolute path in `~/.gemini/config/skills.json`.
-  - **Claude Code:** Symlinks `agent-init` into `~/.claude/skills/agent-init` (use `--with-claude` for Claude only).
+- **Claude Code:** Pass `--with-claude` to symlink `agent-init` into `~/.claude/skills/agent-init`:
 
-> Bootstrapped repos also include thin cross-harness adapters by default: `AGENTS.md`, `CLAUDE.md -> AGENTS.md`, `.claude/skills/*`, and `.cursor/rules/00-sdd-core.mdc`.
+```bash
+~/.agents/skills/agent-init/scripts/install-global.sh --with-claude
+```
 
 ---
 
 ## Workflow
 
-`agent-init` runs in **6 gated phases**:
+`agent-init` runs in **6 gated phases** (or fast-paths via **Upgrade / Refresh Mode** on `# agent-init: v*` repos):
 
 ```text
 1. Discovery & Spec Interview  ──▶  6 compact questions (incl. lean/full profile) + clarifications
-2. Freshness / Brownfield Audit──▶  Live registry or [OFFLINE-PINNED] cache + reverse-spec/ratchet
+2. Freshness / Brownfield Audit──▶  Per-stack references/stacks/<lang>.md ([OFFLINE-PINNED] fallback)
 3. Spec & Blueprint Gate       ──▶  Approve SPEC draft (REQ/AC), tree, boundary linter & merge diffs
-4. Scaffold & Walking Skeleton ──▶  Control plane + scripts/spec-check.sh + typed core & AC-* tests
-5. Local SDD Skills & Adapters ──▶  spec-feature, implement-feature, verify-and-commit (+ reconcile-drift)
-6. Green Baseline & Commit     ──▶  Run unified `check` (incl. spec-check.sh), git commit
+4. Scaffold & Walking Skeleton ──▶  Control plane + scripts/spec-check.sh + Red->Green AC-* tests
+5. Local SDD Skills & Adapters ──▶  spec-feature (analyze), implement-feature (TDD), verify-and-commit
+6. Green Baseline & Safe Commit──▶  Unified `check` (incl. spec-check.sh), explicit git add, commit
 ```
 
 ### Generated Repository Layout (`lean` / `full`)
@@ -64,25 +60,30 @@ git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
 ```text
 .
 ├── AGENTS.md                       # Primary agent control plane (< 120 lines)
-├── CLAUDE.md -> AGENTS.md          # Optional thin adapter for Claude Code
-├── .cursor/rules/00-sdd-core.mdc   # Optional thin Cursor pointer (<= 15 lines, full profile)
+├── CLAUDE.md                       # 1-line `@AGENTS.md` pointer (cross-OS, zero symlinks)
+├── CHANGELOG.md                    # Keep a Changelog (`full` profile or on demand)
+├── .cursor/rules/00-sdd-core.mdc   # Optional thin Cursor pointer (<= 15 lines, full/Cursor)
+├── .github/workflows/ci.yml        # Optional CI running unified `check` (full profile)
+├── .githooks/pre-commit            # Optional secret/STATE/spec-check guard (full profile)
 ├── Makefile / justfile             # Unified fmt, lint (boundary linter), typecheck, test, build, spec-check, check
 ├── scripts/
-│   └── spec-check.sh               # Deterministic SDD line-cap, clarification & AC-* validator
+│   └── spec-check.sh               # Deterministic SDD line-cap, clarification & AC-test validator
 ├── docs/
 │   ├── SPEC.md                     # Living system spec, invariants, contracts & REQ-* index
 │   ├── ARCHITECTURE.md             # Module boundaries, dependency rules & [RATCHET] log
-│   ├── STATE.md                    # Local session scratchpad (gitignored, <= 40 lines)
 │   ├── specs/
-│   │   └── _template.md            # Lean per-feature spec template (NNNN-<slug>.md)
-│   ├── adr/                        # full profile (or on demand)
-│   └── knowledge/                  # full profile (or when non-obvious facts exist)
-└── .agents/
-    └── skills/
-        ├── spec-feature/           # Draft & clarify spec + slices; gate before coding
-        ├── implement-feature/      # Execute approved slices with AC-* tests & 3-try circuit breaker
-        ├── verify-and-commit/      # Run check, audit spec compliance + diff, sync SPEC.md & commit
-        └── reconcile-drift/        # Optional (full profile): audit code/tests vs SPEC.md & ARCHITECTURE.md
+│   │   ├── _template.md            # Lean delta-spec template (ADDED / MODIFIED / REMOVED)
+│   │   └── archive/                # Completed & reconciled specs
+│   ├── adr/                        # `full` profile (or on demand)
+│   └── knowledge/                  # Compound traps & gotchas (`full` or when real traps emerge)
+├── .agents/
+│   ├── STATE.md                    # Gitignored local session scratchpad (<= 40 lines)
+│   └── skills/
+│       ├── spec-feature/           # Delta spec + slices + read-only `analyze` gate
+│       ├── implement-feature/      # Branch/worktree + Red->Green TDD + 3-try circuit breaker
+│       ├── verify-and-commit/      # check, two-stage review, compound gotcha, archive & safe commit
+│       └── reconcile-drift/        # Optional (`full` profile): drift audit vs SPEC.md & ARCHITECTURE.md
+└── .claude/skills/                 # Optional symlinks when Claude Code is targeted
 ```
 
 ---
@@ -91,15 +92,15 @@ git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
 
 | Path | Purpose |
 | :--- | :--- |
-| [SKILL.md](./SKILL.md) | Main skill instructions and 6-phase workflow |
-| [references/spec-driven-development.md](./references/spec-driven-development.md) | `lean`/`full` profiles, routing matrix, circuit breaker & brownfield ratcheting |
-| [references/coding-standards.md](./references/coding-standards.md) | Implicit senior craft, strict typing, and surgical diff rules |
-| [references/stack-presets.md](./references/stack-presets.md) | Boundary linters, ratcheting, offline fallback & strict toolchains |
-| [references/harness-wiring.md](./references/harness-wiring.md) | Thin harness adapters and monorepo support |
-| [templates/](./templates) | Control-plane, spec, `spec-check.sh`, Cursor/monorepo, ADR, state & skill templates |
+| [SKILL.md](./SKILL.md) | Main skill instructions, 6-phase workflow, brownfield & upgrade modes |
+| [references/spec-driven-development.md](./references/spec-driven-development.md) | Profiles, routing matrix, `analyze`, Red->Green, two-stage review & compound loop |
+| [references/coding-standards.md](./references/coding-standards.md) | Implicit senior craft, strict typing & anti-rationalization table |
+| [references/stack-presets.md](./references/stack-presets.md) | Stack index + offline fallback -> [stacks/](./references/stacks) (`rust`, `python`, `ts`, `go`, `php`, `generic`) |
+| [references/harness-wiring.md](./references/harness-wiring.md) | Cross-OS harness adapters (all 5 harnesses), hooks & monorepo rules |
+| [templates/](./templates) | Control-plane, delta spec, `spec-check.sh`, CI/pre-commit, Cursor/monorepo & skill templates |
 | [examples/](./examples) | Sample instantiated [AGENTS.md](./examples/sample-agents.md) and [feature spec](./examples/sample-spec.md) |
-| [evals/run-evals.sh](./evals/run-evals.sh) | Self-test suite verifying links, frontmatter, caps, and `spec-check.sh` cases |
-| [scripts/install-global.sh](./scripts/install-global.sh) | Idempotent global wiring script for Antigravity, OpenCode, and Claude Code |
+| [evals/](./evals) | Tier-1 deterministic checks ([run-evals.sh](./evals/run-evals.sh)) + Tier-2 [behavioral evals](./evals/behavioral/README.md) |
+| [scripts/install-global.sh](./scripts/install-global.sh) | Global wiring script for all 5 harnesses (Antigravity, Claude Code + native OpenCode/Codex/Cursor) |
 
 ---
 

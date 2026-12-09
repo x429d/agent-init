@@ -5,12 +5,12 @@
 - **Stack:** TypeScript 5.x + Biome + Vitest + dependency-cruiser (`pnpm`)
 - **Repo Map:**
   - `src/` — pure domain core (`src/domain/`) and CLI adapter (`src/cli/`)
-  - `tests/` — unit and CLI contract tests mapped to `AC-*`
+  - `tests/` — unit and CLI contract tests (reference `AC-*` IDs)
   - `docs/SPEC.md` — living system spec, invariants, contracts & `REQ-*` index
-  - `docs/specs/` — per-feature specs (`NNNN-<slug>.md`) & `_template.md`
-  - `docs/ARCHITECTURE.md` — module boundaries & dependency rules
-  - `docs/STATE.md` — local session scratchpad (gitignored; `<= 40` lines)
-  - `scripts/spec-check.sh` — deterministic SDD spec/line-cap validator
+  - `docs/specs/` — active specs (`NNNN-<slug>.md`), `_template.md` & `archive/`
+  - `docs/ARCHITECTURE.md` — module boundaries, dependency rules & `[RATCHET]` log
+  - `.agents/STATE.md` — local session scratchpad (gitignored; `<= 40` lines)
+  - `scripts/spec-check.sh` — deterministic SDD spec/line-cap/AC-test validator
 
 ## Commands
 Run via `make` (never invent ad-hoc commands):
@@ -27,22 +27,22 @@ Run via `make` (never invent ad-hoc commands):
 
 ## Conventions & Hard Rules
 - **English-only repo (everything):** Write all code, comments, tests, docs, skills, and commits in English.
-- **Spec-First Truth (SDD):** Never write feature code without an approved spec (`docs/specs/NNNN-<slug>.md` or `docs/SPEC.md`).
-- **Senior Craft & Strict Typing:** Strict TS (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), pure core isolated from I/O, top-down flow, `<= 3` nesting, zero `any`/`@ts-ignore` or swallowed errors.
-- **Circuit Breaker:** Max **3** fix-verify attempts per failing slice/check; if still failing, stop, log the blocker in `docs/STATE.md`, and escalate.
+- **Spec-First & Red -> Green TDD:** Never write feature code without an approved spec; write each `AC-*` test first and observe it fail (Red) before implementing (Green).
+- **Anti-Rationalization & Circuit Breaker:** Never skip tests ("too small"), suppress checks (`any`/`@ts-ignore`), or alter specs silently. Max **3** fix attempts -> stop, log blocker in `.agents/STATE.md`, and escalate.
+- **Isolation & Safe Git:** Build features on `feat/<slug>` branch or `git worktree`; stage explicit paths only (ban `git add -A`); respect hooks/signing.
 
 ## Change Routing & SDD Workflow
-- **New feature / API or CLI change:** `spec-feature` -> `Approved` -> `implement-feature` -> `verify-and-commit`.
-- **Small bugfix / minor tweak:** Add regression `AC-*` in `docs/SPEC.md` -> failing test -> fix -> `verify-and-commit`.
-- **Pure refactor / chore / docs:** Preserve `AC-*` coverage -> `make check` -> `verify-and-commit`.
+- **New feature / delta:** `spec-feature` (incl. `analyze`) -> `Approved` -> `implement-feature` -> `verify-and-commit`.
+- **Small bugfix:** Regression `AC-*` in `docs/SPEC.md` -> Red test -> fix -> `verify-and-commit`.
+- **Pure refactor / chore:** Preserve `AC-*` coverage -> `make check` -> `verify-and-commit`.
+- In `verify-and-commit`, run **Two-Stage Review** (Spec Compliance -> Code Quality) and **Compound Step** (`docs/knowledge/gotchas.md`).
 
 ## Project Skills
-- `spec-feature` — drafting/clarifying a feature spec & slice plan before coding
-- `implement-feature` — executing approved spec slices with `AC-*` tests (3-attempt circuit breaker)
-- `verify-and-commit` — `make check`, spec/diff audit, `SPEC.md` sync, commit
+- `spec-feature` — draft delta spec + slices + `analyze` check before coding
+- `implement-feature` — execute approved slices on branch/worktree with Red->Green TDD + 3-try circuit breaker
+- `verify-and-commit` — `make check`, two-stage review, compound gotcha check, `SPEC.md` sync & archive, safe commit
 
 ## Definition of Done
-- [ ] Approved spec exists and every `AC-*` has matching code + passing test
-- [ ] Boundaries respected (`depcruise` green); zero unspec'd scope creep
-- [ ] `make check` (including `./scripts/spec-check.sh`) exits `0`
-- [ ] Feature spec marked `Implemented`, durable contracts synced to `docs/SPEC.md`
+- [ ] Approved spec exists, `AC-*` tests observed Red -> Green and referenced in `tests/`
+- [ ] Two-stage review & `make check` (incl. `./scripts/spec-check.sh`) pass
+- [ ] Durable delta synced to `docs/SPEC.md`, feature spec archived to `docs/specs/archive/`

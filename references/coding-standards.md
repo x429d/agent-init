@@ -1,32 +1,28 @@
-# Senior Craft & Readability Standards (Implicit Default)
+# Senior Craft, Strict Typing & Anti-Rationalization
 
-Write every line as if a principal engineer will read it cold five years from now. Never wait for the user to ask for clean code—bake these standards into the walking skeleton, `AGENTS.md`, and local skills by default.
+Bake these standards into the walking skeleton, `AGENTS.md`, and local skills by default (`<= 70` lines).
 
 ## 1. Visual Rhythm & Top-Down Narrative
-- **Stepdown Rule (Newspaper Metaphor):** Put public entry points and high-level orchestration at the top of a file; place private helpers below in the exact order they are called.
-- **One level of abstraction per function:** Never mix domain orchestration with low-level parsing, SQL, or formatting details in the same function.
-- **Left-margin happy path:** Flatten nesting (`<= 2–3` levels max) with early returns / guard clauses so the main flow reads straight down the left edge.
-- **Scannable density:** Group logical steps with deliberate blank lines, declare variables right before use, and split dense chained expressions into named intermediate values.
+- **Stepdown Rule:** Public entry points and high-level orchestration at the top; private helpers below in call order.
+- **One abstraction level per function:** Separate domain orchestration from low-level parsing, SQL, or formatting.
+- **Left-margin happy path:** Flatten nesting (`<= 3` levels) with early returns / guard clauses.
 
 ## 2. Strict Typing & Data Design ("Parse, Don't Validate")
-- **Prioritize strict typing by default:** Whenever an ecosystem offers a typed option or strict compiler/checker mode (TypeScript over JS, `pyright` `strict` / `mypy --strict`, PHP `declare(strict_types=1)` + `phpstan` `max`), always choose and enforce it.
-- **Explicit typed boundaries:** Annotate all function signatures, module boundaries, and error types explicitly; ban untyped bags (`any`, raw `dict`, `interface{}`, `mixed`) in domain code—accept `unknown`/raw input only at the outer edge and parse immediately.
-- **Make invalid states unrepresentable:** Replace stringly-typed APIs and raw primitives with domain types, newtypes, enums, or discriminated unions.
-- **No boolean flag traps:** Prefer separate functions or explicit enum/options types over `doThing(x, true, false)`.
-- **Immutability & pure core:** Default to immutable values and pure transformations; isolate side effects, mutation, and I/O in thin outer shells.
-- **Crisp signatures:** Aim for 0–2 parameters (group cohesive 3+ inputs into a named struct/type); never mutate caller-owned arguments silently.
+- Always enable the ecosystem's strictest compiler/typechecker mode; ban untyped bags (`any`, raw `dict`, `interface{}`, `mixed`) in domain code.
+- Make invalid states unrepresentable via domain types, enums, newtypes, or discriminated unions; prefer explicit options over boolean flag traps.
+- Default to immutable values and pure core logic isolated from thin I/O shells; keep signatures crisp (0–2 params, or group into a typed struct).
 
-## 3. Clarity Over Cleverness (Zero Duplication, Zero Bloat)
-- **Boring & obvious beats clever:** Reject terse one-liners, tricky bit/regex gymnastics, and speculative abstractions (YAGNI).
-- **Data-driven over branch soup:** Replace repetitive `if/elif`/`switch` chains with declarative lookup tables, small pure mappers, or unified helpers; search existing code before writing anything new.
-- **Domain prose naming:** Use precise, searchable, intention-revealing names (`isInvoiceOverdue`, `retryDelayMs`). Ban vague buckets (`utils`, `helper`, `manager`, `handler`, `data`, `temp`, `res`).
+## 3. Clarity, Boundaries & Signal-Only Comments
+- **English everywhere:** Identifiers, comments, docstrings, errors, logs, tests, docs, skills, and commits in clear English.
+- **Boring & obvious beats clever:** Replace duplicated blocks or branch chains with lookup tables or shared helpers; ban vague names (`utils`, `manager`, `data`, `temp`).
+- **Fail loudly with context:** Never swallow errors or use silent fallbacks; close resources deterministically with explicit I/O timeouts.
+- **Comments explain *why*, never *what*:** Reserve comments for non-obvious invariants; delete dead code and debug prints immediately.
 
-## 4. Bulletproof Boundaries & Signal-Only Comments
-- **English everywhere (zero exceptions):** Write all identifiers, comments, docstrings, error/log messages, test names, CLI/UI copy (unless localized by spec), config comments, docs, and commit messages in clear English.
-- **Fail loudly with rich context:** Never swallow errors (`except: pass`, empty `catch {}`, ignored returns, silent fallbacks). Attach actionable context at boundaries; close resources deterministically; set explicit timeouts on external I/O.
-- **Zero suppressed safety:** Never silence types or linters (`any`, `@ts-ignore`, `# type: ignore`, `unwrap()` in prod) unless a one-line invariant comment proves why it cannot fail.
-- **Comments explain *why*, never *what*:** Code structure explains *what*; reserve comments strictly for non-obvious invariants, ordering constraints, concurrency subtleties, or external quirks.
-- **Zero leftovers:** Delete dead code, unused imports, commented-out blocks, and debug statements immediately.
-
-## 5. Surgical Diffs & Spec-Traceable Tests
-- Keep edits strictly scoped to approved `AC-*` acceptance criteria (zero unspec'd scope creep); verify happy paths, boundary conditions, and failure modes by asserting real invariants—never mock away the logic under test.
+## 4. Anti-Rationalization (Banned LLM Excuses)
+| Rationalization | Hard Rule |
+| :--- | :--- |
+| "Change is too small for a test" | Every `AC-*` and bugfix starts with a failing **Red** test first. |
+| "Test passed right away without Red" | Confirm the test actually fails when behavior is missing before trusting Green. |
+| "Temporary `any` / `@ts-ignore` / `# type: ignore`" | Forbidden without a documented invariant comment; fix the boundary type. |
+| "I'll tweak the spec to fit what I coded" | Forbidden; stop, surface the conflict, and get spec approval before changing code. |
+| "I'll run `git add -A` to be fast" | Forbidden; stage only explicit paths and never bypass pre-commit hooks. |

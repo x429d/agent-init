@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# agent-init: v2.2.0
+set -euo pipefail
+
+# Block accidental secret files or local session state from being committed.
+staged="$(git diff --cached --name-only)"
+
+if echo "$staged" | grep -Eq '(^|/)\.env(\.|$)|\.pem$|\.key$|\.agents/STATE\.md$'; then
+  echo "[pre-commit] Blocked: remove secret files or .agents/STATE.md from staging." >&2
+  exit 1
+fi
+
+if [ -x "./scripts/spec-check.sh" ]; then
+  ./scripts/spec-check.sh
+fi

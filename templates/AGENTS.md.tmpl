@@ -5,12 +5,12 @@
 - **Stack:** {{STACK_SUMMARY}}
 - **Repo Map:**
   - `{{SRC_DIR}}` — application/library source
-  - `{{TEST_DIR}}` — automated tests
+  - `{{TEST_DIR}}` — automated tests (reference `AC-*` IDs)
   - `docs/SPEC.md` — living system spec, invariants, contracts & `REQ-*` index
-  - `docs/specs/` — per-feature specs (`NNNN-<slug>.md`) & `_template.md`
-  - `docs/ARCHITECTURE.md` — module boundaries & dependency rules
-  - `docs/STATE.md` — local session scratchpad (gitignored; `<= 40` lines)
-  - `scripts/spec-check.sh` — deterministic SDD spec/line-cap validator
+  - `docs/specs/` — active feature specs (`NNNN-<slug>.md`), `_template.md` & `archive/`
+  - `docs/ARCHITECTURE.md` — module boundaries, dependency rules & `[RATCHET]` log
+  - `.agents/STATE.md` — local session scratchpad (gitignored; `<= 40` lines)
+  - `scripts/spec-check.sh` — deterministic SDD spec/line-cap/AC-test validator
 
 ## Commands
 Run via `{{TASK_RUNNER}}` (never invent ad-hoc commands):
@@ -26,36 +26,29 @@ Run via `{{TASK_RUNNER}}` (never invent ad-hoc commands):
   - {{INVARIANT_2}}
 
 ## Conventions & Hard Rules
-- **English-only repo (everything):** Write all identifiers, comments, docstrings, error/log messages, tests, CLI/UI copy (unless spec mandates i18n), configs, docs (`docs/*`, `CHANGELOG.md`), skills, and commit messages strictly in **English**.
-- **Spec-First Truth (SDD):** Never write feature code without an approved spec (`docs/specs/NNNN-<slug>.md` or `docs/SPEC.md` with zero open `[NEEDS CLARIFICATION: ...]`). Trace tests to `AC-*`; never invent unspec'd behavior or leave specs stale.
+- **English-only repo (everything):** Write all code, comments, tests, docs, skills, and commits strictly in **English**.
+- **Spec-First Truth (SDD):** Never write feature code without an approved spec (`docs/specs/NNNN-<slug>.md` or `docs/SPEC.md` with zero open `[NEEDS CLARIFICATION: ...]`).
+- **Strict TDD (Red -> Green -> Refactor):** Write the `AC-*` test first, run it to observe failure (Red), implement minimal strictly-typed code (Green), then refactor.
 - **Senior Craft & Strict Typing:**
-  - **Strict types everywhere:** Explicit boundary signatures; strict domain types, enums, unions, and newtypes instead of raw strings, `any`, untyped dicts/maps, or `mixed`.
-  - **Top-down & shallow:** High-level flow first, helpers below; one abstraction level per function; flatten nesting (`<= 3` levels) via early returns.
-  - **Parse, don't validate:** Parse raw inputs into domain types at edges; isolate pure core logic from I/O; prefer explicit options over boolean flags.
-  - **Reuse & clarity over cleverness:** Search existing code first; replace duplicate blocks or branch chains with shared helpers or lookup tables.
-  - **Domain naming & signal comments:** Intention-revealing names (ban `utils`/`manager`/`data`/`temp`); comment only non-obvious *why*, never *what*.
-  - **Explicit errors & zero leftovers:** Fail loudly with context (no swallowed errors or silent fallbacks); delete dead code, unused imports, and debug prints.
-- **Circuit Breaker:** Max **3** fix-verify attempts per failing slice/check; if still failing or spec contradicts reality, stop, record the blocker in `docs/STATE.md`, and escalate.
-- **Hard Bans:** Never commit secrets, weaken strictness, add unapproved suppressions (`any`, `@ts-ignore`, `# type: ignore`, `unwrap()`), or mark work done without `{{CMD_CHECK}}` (`exit 0`).
+  - Explicit boundary signatures; strict domain types/unions/newtypes; parse raw input at edges ("parse, don't validate").
+  - Top-down narrative, pure core isolated from I/O, `<= 3` nesting via early returns, explicit contextual errors, zero duplication/dead code.
+- **Anti-Rationalization & Circuit Breaker:** Never skip tests ("too small"), suppress checks (`any`/`@ts-ignore`/`# type: ignore`/`unwrap()`), or alter specs silently to match buggy code. Max **3** fix attempts per slice/check -> stop, log blocker in `.agents/STATE.md`, and escalate.
+- **Isolation & Safe Git:** Build features on a dedicated branch (`feat/<slug>`) or `git worktree` (never commit directly to `main`). Stage only explicit paths (never `git add -A`); respect pre-commit hooks and git signing.
 
 ## Change Routing & SDD Workflow
-- **New feature / API or contract change:** Run `spec-feature` -> get `Approved` -> `implement-feature` -> `verify-and-commit`.
-- **Small bugfix / minor tweak:** Add or update regression `AC-*` in `docs/SPEC.md` -> failing test -> fix -> `verify-and-commit`.
-- **Pure refactor / chore / docs (zero behavior change):** Preserve `AC-*` coverage -> run `{{CMD_CHECK}}` -> `verify-and-commit`.
-1. Read `docs/STATE.md` (if present) and `docs/SPEC.md` at session start; search `docs/knowledge/` if present.
-2. Execute vertical slices (`implement-feature`) with happy-path + boundary/failure tests tied to `AC-*`.
-3. Reconcile & commit (`verify-and-commit`) using Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`).
+- **New feature / contract delta:** `spec-feature` (incl. `analyze` pass) -> `Approved` -> `implement-feature` (Red->Green) -> `verify-and-commit`.
+- **Small bugfix / minor tweak:** Add regression `AC-*` in `docs/SPEC.md` -> Red test -> fix -> `verify-and-commit`.
+- **Pure refactor / chore / docs:** Zero behavior change -> `{{CMD_CHECK}}` -> `verify-and-commit`.
+1. Read `.agents/STATE.md` (if present) and `docs/SPEC.md` at session start; search `docs/knowledge/` if present.
+2. In `verify-and-commit`, run **Two-Stage Review** (Pass 1: Spec Compliance; Pass 2: Code Quality, fresh context/subagent when available) and **Compound Step** (log non-obvious traps to `docs/knowledge/gotchas.md`).
 
 ## Project Skills
-Invoke local skills in `.agents/skills/` when their trigger matches:
-- `spec-feature` — drafting/clarifying a feature spec & slice plan before coding
-- `implement-feature` — executing approved spec slices with `AC-*` tests (3-attempt circuit breaker)
-- `verify-and-commit` — `check` (incl. `spec-check.sh`), spec/diff audit, `SPEC.md` sync, commit
+- `spec-feature` — draft delta spec + slices + `analyze` consistency check before coding
+- `implement-feature` — execute approved slices on a branch/worktree with Red->Green TDD + 3-try circuit breaker
+- `verify-and-commit` — `check`, two-stage review, compound gotcha check, `SPEC.md` sync & archive, safe commit
 {{EXTRA_PROJECT_SKILLS}}
 
 ## Definition of Done
-- [ ] Approved spec exists (`Status: Approved`) and every `AC-*` has matching code + passing test
-- [ ] Module boundaries in `docs/ARCHITECTURE.md` respected; zero unspec'd scope creep
-- [ ] Diff is 100% English, top-down readable, strictly typed, and free of dead code or swallowed errors
-- [ ] `{{CMD_CHECK}}` (including `./scripts/spec-check.sh`) passes cleanly after the final edit
-- [ ] Feature spec marked `Implemented`, durable contracts synced to `docs/SPEC.md`, `docs/STATE.md` & `CHANGELOG.md` updated
+- [ ] Approved spec exists, `AC-*` tests observed Red -> Green and referenced in test files
+- [ ] Two-stage review (Spec Compliance + Code Quality) & `{{CMD_CHECK}}` (incl. `spec-check.sh`) pass
+- [ ] Durable delta synced to `docs/SPEC.md`, feature spec archived to `docs/specs/archive/`, compound gotchas logged if any

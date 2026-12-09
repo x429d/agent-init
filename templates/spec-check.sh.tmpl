@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# agent-init: v2.2.0
 set -euo pipefail
 
 # Deterministic Spec-Driven Development (SDD) control-plane validator.
@@ -9,6 +10,10 @@ ERRORS=0
 fail() {
   echo "[spec-check] FAIL: $1" >&2
   ERRORS=$((ERRORS + 1))
+}
+
+warn() {
+  echo "[spec-check] WARN: $1" >&2
 }
 
 line_count() {
@@ -37,11 +42,8 @@ check_max_lines_le() {
 
 has_open_clarifications() {
   local file="$1"
-  # Ignore instructional blockquotes ('>') so guidance lines never false-positive.
-  if grep -Ev '^[[:space:]]*>' "$file" | grep -Fq '[NEEDS CLARIFICATION:'; then
-    return 0
-  fi
-  return 1
+  # Single-process awk avoids pipefail SIGPIPE and ignores '>' guidance lines.
+  awk '!/^[[:space:]]*>/ && index($0, "[NEEDS CLARIFICATION:") > 0 { found=1; exit } END { exit !found }' "$file"
 }
 
 check_no_placeholders() {
@@ -49,6 +51,50 @@ check_no_placeholders() {
   if grep -Eq '\{\{[A-Z0-9_]+\}\}' "$file"; then
     fail "$file contains unresolved template placeholder {{...}}"
   fi
+}
+
+collect_test_files() {
+  find . \
+    \( -path './.git' -o -path './node_modules' -o -path './target' -o -path './.venv' -o -path './vendor' -o -path './docs' -o -path './.agents' \) -prune \
+    -o -type f \( \
+      -path '*/tests/*' -o -path '*/test/*' -o -path '*/__tests__/*' -o -path '*/spec/*' \
+      -o -name '*.test.*' -o -name '*.spec.*' -o -name '*_test.*' -o -name 'test_*' -o -name '*Test.php' \
+    \) -print
+}
+
+verify_ac_in_tests() {
+  local spec_file="$1"
+  local test_files
+  test_files="$(collect_test_files)"
+  local ac_ids
+  ac_ids="$(grep -Eo 'AC-[0-9]+(\.[0-9]+)?' "$spec_file" | sort -u || true)"
+  [ -z "$ac_ids" ] && return
+
+  if [ -z "$test_files" ]; then
+    fail "$spec_file is Implemented, but no test files were found to verify its AC-* criteria"
+    return
+  fi
+
+  local ac_id
+  while IFS= read -r ac_id; do
+    [ -z "$ac_id" ] && continue
+    local found=0
+    local tf
+    while IFS= read -r tf; do
+      [ -z "$tf" ] && continue
+      if grep -Eq "(^|[^A-Za-z0-9_])${ac_id}([^0-9.]|$)" "$tf"; then
+        found=1
+        break
+      fi
+    done <<EOF
+$test_files
+EOF
+    if [ "$found" -eq 0 ]; then
+      fail "$spec_file is Implemented, but $ac_id is not referenced in any test file"
+    fi
+  done <<EOF
+$ac_ids
+EOF
 }
 
 check_spec_doc() {
@@ -66,6 +112,11 @@ check_spec_doc() {
   fi
   if ! grep -Eq 'AC-[0-9]+' "$spec_file"; then
     fail "$spec_file must define at least one AC-* acceptance criterion"
+  fi
+  local lines
+  lines="$(line_count "$spec_file")"
+  if [ "$lines" -gt 250 ]; then
+    warn "$spec_file has $lines lines (> 250); consider sharding domain contracts into docs/specs/"
   fi
 }
 
@@ -85,17 +136,19 @@ fi
 
 check_spec_doc "docs/SPEC.md"
 
-# Optional gitignored local session memory
-if [ -f "docs/STATE.md" ]; then
-  check_max_lines_le "docs/STATE.md" 40
-  check_no_placeholders "docs/STATE.md"
-fi
+# Optional gitignored local session memory (canonical .agents/STATE.md, legacy docs/STATE.md)
+for state_path in ".agents/STATE.md" "docs/STATE.md"; do
+  if [ -f "$state_path" ]; then
+    check_max_lines_le "$state_path" 40
+    check_no_placeholders "$state_path"
+  fi
+done
 
 # 2. Thin cross-harness adapters (never duplicate AGENTS.md)
 if [ -e "CLAUDE.md" ] && [ ! -L "CLAUDE.md" ]; then
   check_max_lines_le "CLAUDE.md" 5
   if ! grep -Fq '@AGENTS.md' "CLAUDE.md"; then
-    fail "CLAUDE.md must be a symlink to AGENTS.md or a <=5 line pointer containing @AGENTS.md"
+    fail "CLAUDE.md must be a <=5 line pointer containing @AGENTS.md (never duplicate AGENTS.md)"
   fi
 elif [ -L "CLAUDE.md" ] && [ ! -e "CLAUDE.md" ]; then
   fail "CLAUDE.md is a broken symlink"
@@ -122,36 +175,39 @@ if [ -d ".agents/skills" ]; then
   done < <(find ".agents/skills" -mindepth 2 -maxdepth 2 -name "SKILL.md" -print0)
 fi
 
-# 4. Feature specs (docs/specs/*.md)
-if [ -d "docs/specs" ]; then
-  while IFS= read -r -d '' fspec; do
-    base="$(basename "$fspec")"
-    [ "$base" = "_template.md" ] && continue
+# 4. Feature specs (active docs/specs/*.md + docs/specs/archive/*.md)
+for spec_dir in "docs/specs" "docs/specs/archive"; do
+  if [ -d "$spec_dir" ]; then
+    while IFS= read -r -d '' fspec; do
+      base="$(basename "$fspec")"
+      [ "$base" = "_template.md" ] && continue
 
-    check_max_lines_le "$fspec" 120
-    check_no_placeholders "$fspec"
+      check_max_lines_le "$fspec" 120
+      check_no_placeholders "$fspec"
 
-    status_line="$(grep -E '^\- \*\*Status:\*\*' "$fspec" | head -n 1 || true)"
-    case "$status_line" in
-      *Approved*|*"In Progress"*|*Implemented*)
-        if has_open_clarifications "$fspec"; then
-          fail "$fspec has open [NEEDS CLARIFICATION: ...] despite status ($status_line)"
-        fi
-        if ! grep -Eq 'AC-[0-9]+' "$fspec"; then
-          fail "$fspec must define at least one AC-* criterion"
-        fi
-        ;;
-    esac
+      status_line="$(awk '/^- \*\*Status:\*\*/ { print; exit }' "$fspec")"
+      case "$status_line" in
+        *Approved*|*"In Progress"*|*Implemented*)
+          if has_open_clarifications "$fspec"; then
+            fail "$fspec has open [NEEDS CLARIFICATION: ...] despite status ($status_line)"
+          fi
+          if ! grep -Eq 'AC-[0-9]+' "$fspec"; then
+            fail "$fspec must define at least one AC-* criterion"
+          fi
+          ;;
+      esac
 
-    case "$status_line" in
-      *Implemented*)
-        if grep -Eq '^[[:space:]]*- \[ \] \*\*AC-' "$fspec"; then
-          fail "$fspec is marked Implemented but still has unchecked - [ ] **AC-* criteria"
-        fi
-        ;;
-    esac
-  done < <(find "docs/specs" -maxdepth 1 -name "*.md" -print0)
-fi
+      case "$status_line" in
+        *Implemented*)
+          if grep -Eq '^[[:space:]]*- \[ \] \*\*AC-' "$fspec"; then
+            fail "$fspec is marked Implemented but still has unchecked - [ ] **AC-* criteria"
+          fi
+          verify_ac_in_tests "$fspec"
+          ;;
+      esac
+    done < <(find "$spec_dir" -maxdepth 1 -name "*.md" -print0)
+  fi
+done
 
 # 5. Knowledge base files (<= 50 lines each, excluding INDEX.md)
 if [ -d "docs/knowledge" ]; then

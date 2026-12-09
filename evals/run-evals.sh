@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Self-test & evaluation suite for agent-init skill integrity and spec-check.sh behavior.
+# Self-test & evaluation suite for agent-init (meta-caps, Tier-1 spec-check, Tier-2 behavioral grader).
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 SPEC_CHECK="$ROOT_DIR/templates/spec-check.sh.tmpl"
+GRADER="$ROOT_DIR/evals/behavioral/grade-run.sh"
 
 TMP_ROOT="$(mktemp -d)"
 cleanup() {
@@ -40,7 +41,7 @@ assert_fail() {
   fi
 }
 
-# 1. Static checks: frontmatter, markdown links, line caps, example validity
+# 1. Meta-checks: frontmatter, version markers, markdown links, line caps on SKILL.md, references, templates & examples
 python3 - "$ROOT_DIR" <<'PY'
 import os, re, sys
 
@@ -59,8 +60,8 @@ def check_links(rel_file):
 check_links("SKILL.md")
 check_links("README.md")
 check_links("references/harness-wiring.md")
+check_links("references/stack-presets.md")
 
-# Validate SKILL.md frontmatter
 with open(os.path.join(root, "SKILL.md"), "r", encoding="utf-8") as fh:
     skill_text = fh.read()
 assert skill_text.startswith("---\n")
@@ -70,8 +71,14 @@ fm = skill_text[4:end]
 assert any(l.strip() == "name: agent-init" for l in fm.splitlines())
 assert any(l.strip().startswith("description:") for l in fm.splitlines())
 
-# Validate template and example line caps
+# Check version markers for upgrade/refresh support
+with open(os.path.join(root, "templates/spec-check.sh.tmpl"), "r", encoding="utf-8") as fh:
+    assert "# agent-init: v" in fh.read()
+with open(os.path.join(root, "templates/local-skill.md.tmpl"), "r", encoding="utf-8") as fh:
+    assert "<!-- agent-init: v" in fh.read()
+
 caps = {
+    "SKILL.md": 125,
     "templates/AGENTS.md.tmpl": 119,
     "templates/FEATURE_SPEC.md.tmpl": 50,
     "templates/STATE.md.tmpl": 40,
@@ -81,21 +88,27 @@ caps = {
     "examples/sample-agents.md": 119,
     "examples/sample-spec.md": 120,
 }
+for rel_dir in ("references", "references/stacks"):
+    for fn in os.listdir(os.path.join(root, rel_dir)):
+        if fn.endswith(".md"):
+            caps[f"{rel_dir}/{fn}"] = 70
+
 for rel, limit in caps.items():
     with open(os.path.join(root, rel), "r", encoding="utf-8") as fh:
         lines = len(fh.readlines())
     if lines > limit:
         raise SystemExit(f"{rel} exceeds line cap ({lines} > {limit})")
 
-print("[eval PASS] Static links, frontmatter, and template/example caps")
+print("[eval PASS] Meta-checks: links, frontmatter, version markers, and all caps")
 PY
 PASS=$((PASS + 1))
 
 # Helper to build a minimal valid repo fixture
 make_valid_repo() {
   local dir="$1"
-  mkdir -p "$dir/docs/specs" "$dir/.agents/skills/spec-feature"
+  mkdir -p "$dir/docs/specs" "$dir/.agents/skills/spec-feature" "$dir/tests"
   cp "$ROOT_DIR/examples/sample-agents.md" "$dir/AGENTS.md"
+  printf '@AGENTS.md\n' > "$dir/CLAUDE.md"
   cat > "$dir/docs/SPEC.md" <<'EOF'
 # Demo — Specification
 
@@ -117,37 +130,37 @@ description: "Draft feature spec"
 ---
 # Spec Feature
 EOF
+  cat > "$dir/tests/bucket.test.ts" <<'EOF'
+// Covers AC-01.1, AC-1, AC-2, AC-3
+test("ok", () => {});
+EOF
 }
 
-# Case 1: Valid lean repo (no STATE.md on CI checkout)
+# Tier-1 Deterministic spec-check cases
 C1="$TMP_ROOT/c1"
 make_valid_repo "$C1"
-assert_pass "Valid lean repo without gitignored STATE.md" "$C1"
+assert_pass "Valid lean repo without gitignored .agents/STATE.md" "$C1"
 
-# Case 2: Valid full + monorepo fixture
 C2="$TMP_ROOT/c2"
 make_valid_repo "$C2"
 mkdir -p "$C2/docs/knowledge" "$C2/apps/api/docs"
 cp "$ROOT_DIR/examples/sample-spec.md" "$C2/docs/specs/0001-rate-limiter.md"
-printf '# State\nOK\n' > "$C2/docs/STATE.md"
+printf '# State\nOK\n' > "$C2/.agents/STATE.md"
 printf '# Domain\n- Token bucket\n' > "$C2/docs/knowledge/domain.md"
 printf '# AGENTS.md — api\nScope only.\n' > "$C2/apps/api/AGENTS.md"
 printf '# API Spec\n- **REQ-01:** Serve HTTP\n- [ ] **AC-01.1:** Health 200\n' > "$C2/apps/api/docs/SPEC.md"
 assert_pass "Valid full + monorepo fixture" "$C2"
 
-# Case 3: AGENTS.md >= 120 lines fails
 C3="$TMP_ROOT/c3"
 make_valid_repo "$C3"
 python3 -c 'print("\n".join(["line"] * 120))' > "$C3/AGENTS.md"
 assert_fail "AGENTS.md at 120 lines fails" "$C3"
 
-# Case 4: Skill >= 60 lines fails
 C4="$TMP_ROOT/c4"
 make_valid_repo "$C4"
 python3 -c 'print("\n".join(["line"] * 60))' > "$C4/.agents/skills/spec-feature/SKILL.md"
 assert_fail "Local skill at 60 lines fails" "$C4"
 
-# Case 5: Approved spec with [NEEDS CLARIFICATION: ...] fails
 C5="$TMP_ROOT/c5"
 make_valid_repo "$C5"
 cp "$ROOT_DIR/examples/sample-spec.md" "$C5/docs/specs/0001-bad.md"
@@ -159,7 +172,6 @@ open(p, "w").write(t)
 PY
 assert_fail "Approved spec with open clarification fails" "$C5"
 
-# Case 6: Draft spec with [NEEDS CLARIFICATION: ...] passes
 C6="$TMP_ROOT/c6"
 make_valid_repo "$C6"
 cp "$C5/docs/specs/0001-bad.md" "$C6/docs/specs/0001-draft.md"
@@ -171,67 +183,118 @@ open(p, "w").write(t)
 PY
 assert_pass "Draft spec with open clarification is allowed" "$C6"
 
-# Case 7: Implemented spec with unchecked AC fails
 C7="$TMP_ROOT/c7"
 make_valid_repo "$C7"
-cp "$ROOT_DIR/examples/sample-spec.md" "$C7/docs/specs/0001-impl.md"
-python3 - "$C7/docs/specs/0001-impl.md" <<'PY'
+mkdir -p "$C7/docs/specs/archive"
+cp "$ROOT_DIR/examples/sample-spec.md" "$C7/docs/specs/archive/0001-impl.md"
+python3 - "$C7/docs/specs/archive/0001-impl.md" <<'PY'
 import sys
 p = sys.argv[1]
-t = open(p).read().replace("- **Status:** Approved", "- **Status:** Implemented")
+t = open(p).read().replace("- **Status:** Approved", "- **Status:** Implemented").replace("- [ ] **AC-", "- [x] **AC-")
 open(p, "w").write(t)
 PY
-assert_fail "Implemented spec with unchecked AC fails" "$C7"
+assert_pass "Implemented archived spec with AC-* in tests passes" "$C7"
 
-# Case 8: Leftover placeholder fails
+C7B="$TMP_ROOT/c7b"
+make_valid_repo "$C7B"
+rm -f "$C7B/tests/bucket.test.ts"
+printf '// Only AC-01.1\n' > "$C7B/tests/smoke.test.ts"
+mkdir -p "$C7B/docs/specs/archive"
+cp "$C7/docs/specs/archive/0001-impl.md" "$C7B/docs/specs/archive/0001-impl.md"
+assert_fail "Implemented spec missing AC-* reference in test files fails" "$C7B"
+
 C8="$TMP_ROOT/c8"
 make_valid_repo "$C8"
 printf '\n{{UNRESOLVED_VAR}}\n' >> "$C8/docs/ARCHITECTURE.md"
 assert_fail "Leftover placeholder fails" "$C8"
 
-# Case 9: STATE.md > 40 lines fails
 C9="$TMP_ROOT/c9"
 make_valid_repo "$C9"
-python3 -c 'print("\n".join(["line"] * 41))' > "$C9/docs/STATE.md"
-assert_fail "STATE.md > 40 lines fails" "$C9"
+python3 -c 'print("\n".join(["line"] * 41))' > "$C9/.agents/STATE.md"
+assert_fail ".agents/STATE.md > 40 lines fails" "$C9"
 
-# Case 10: Monorepo package AGENTS.md >= 80 lines fails
 C10="$TMP_ROOT/c10"
 make_valid_repo "$C10"
 mkdir -p "$C10/apps/web"
 python3 -c 'print("\n".join(["line"] * 80))' > "$C10/apps/web/AGENTS.md"
 assert_fail "Monorepo package AGENTS.md >= 80 lines fails" "$C10"
 
-# Case 11: Thin cross-harness adapters (CLAUDE.md symlink, .claude/skills symlink, Cursor rule) pass
 C11="$TMP_ROOT/c11"
 make_valid_repo "$C11"
-ln -s AGENTS.md "$C11/CLAUDE.md"
 mkdir -p "$C11/.claude/skills" "$C11/.cursor/rules"
 ln -s ../../.agents/skills/spec-feature "$C11/.claude/skills/spec-feature"
 sed 's/{{CMD_CHECK}}/make check/g' "$ROOT_DIR/templates/cursor-rule.mdc.tmpl" > "$C11/.cursor/rules/00-sdd-core.mdc"
-assert_pass "Valid thin cross-harness adapters pass" "$C11"
+assert_pass "Valid @AGENTS.md CLAUDE.md + thin adapters pass" "$C11"
 
-# Case 12: Duplicated CLAUDE.md (> 5 lines without @AGENTS.md) fails
 C12="$TMP_ROOT/c12"
 make_valid_repo "$C12"
 python3 -c 'print("\n".join(["rule"] * 8))' > "$C12/CLAUDE.md"
 assert_fail "Duplicated non-pointer CLAUDE.md fails" "$C12"
 
-# Case 13: Oversized Cursor rule (> 15 lines) fails
 C13="$TMP_ROOT/c13"
 make_valid_repo "$C13"
 mkdir -p "$C13/.cursor/rules"
 python3 -c 'print("\n".join(["line"] * 16))' > "$C13/.cursor/rules/00-sdd-core.mdc"
 assert_fail "Cursor rule > 15 lines fails" "$C13"
 
-# Case 14: Broken .claude/skills symlink fails
+# Check SPEC.md > 250 lines emits WARN (and still exits 0)
 C14="$TMP_ROOT/c14"
 make_valid_repo "$C14"
-mkdir -p "$C14/.claude/skills"
-ln -s ../../.agents/skills/missing-skill "$C14/.claude/skills/missing-skill"
-assert_fail "Broken .claude/skills symlink fails" "$C14"
+python3 -c 'print("\n".join(["note"] * 255))' >> "$C14/docs/SPEC.md"
+c14_out="$(cd "$C14" && bash "$SPEC_CHECK" 2>&1)"
+if printf '%s\n' "$c14_out" | grep -F '[spec-check] WARN:' >/dev/null; then
+  echo "[eval PASS] SPEC.md > 250 lines emits sharding WARN"
+  PASS=$((PASS + 1))
+else
+  echo "[eval FAIL] Expected sharding WARN for SPEC.md > 250 lines" >&2
+  FAIL=$((FAIL + 1))
+fi
 
-# Case 15: install-global.sh CLI help exits cleanly
+# Tier-2 Behavioral Grader tests
+B_GF="$TMP_ROOT/b_gf"
+make_valid_repo "$B_GF"
+printf '.agents/STATE.md\n' > "$B_GF/.gitignore"
+if bash "$GRADER" greenfield "$B_GF" >/dev/null; then
+  echo "[eval PASS] Tier-2 grader: greenfield fixture"
+  PASS=$((PASS + 1))
+else
+  echo "[eval FAIL] Tier-2 grader: greenfield fixture" >&2
+  FAIL=$((FAIL + 1))
+fi
+
+B_BF="$TMP_ROOT/b_bf"
+mkdir -p "$B_BF/src"
+printf 'def legacy(x): return x\n' > "$B_BF/src/legacy.py"
+git -C "$B_BF" init -q
+git -C "$B_BF" config user.email "eval@example.com"
+git -C "$B_BF" config user.name "Eval"
+git -C "$B_BF" add src/legacy.py
+git -C "$B_BF" commit -q -m "chore: legacy baseline"
+make_valid_repo "$B_BF"
+printf '.agents/STATE.md\n' > "$B_BF/.gitignore"
+printf '\n- [GAP] legacy() lacks input validation\n' >> "$B_BF/docs/SPEC.md"
+printf '\n- [RATCHET] src/legacy.py exempt until touched\n' >> "$B_BF/docs/ARCHITECTURE.md"
+if bash "$GRADER" brownfield "$B_BF" >/dev/null; then
+  echo "[eval PASS] Tier-2 grader: brownfield fixture (zero src diff + GAP + RATCHET)"
+  PASS=$((PASS + 1))
+else
+  echo "[eval FAIL] Tier-2 grader: brownfield fixture" >&2
+  FAIL=$((FAIL + 1))
+fi
+
+B_MR="$TMP_ROOT/b_mr"
+make_valid_repo "$B_MR"
+printf '.agents/STATE.md\n' > "$B_MR/.gitignore"
+mkdir -p "$B_MR/packages/core"
+printf '# AGENTS.md — core\nPure domain package.\n' > "$B_MR/packages/core/AGENTS.md"
+if bash "$GRADER" monorepo "$B_MR" >/dev/null; then
+  echo "[eval PASS] Tier-2 grader: monorepo fixture"
+  PASS=$((PASS + 1))
+else
+  echo "[eval FAIL] Tier-2 grader: monorepo fixture" >&2
+  FAIL=$((FAIL + 1))
+fi
+
 if bash "$ROOT_DIR/scripts/install-global.sh" --help >/dev/null; then
   echo "[eval PASS] install-global.sh --help exits 0"
   PASS=$((PASS + 1))
