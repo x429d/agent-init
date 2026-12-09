@@ -19,10 +19,27 @@ Compatible with **OpenCode**, **Antigravity**, **Codex**, **Cursor**, and **Clau
 
 ## Installation
 
-Clone into your global `~/.agents/skills/` directory:
+### Option 1: Skills CLI (`npx skills`)
+
+```bash
+npx skills add x429d/agent-init -g
+```
+
+### Option 2: `npx` directly from GitHub (cross-OS, zero npm publish required)
+
+```bash
+npx github:x429d/agent-init
+# Or also wire Claude Code (~/.claude/skills/agent-init):
+npx github:x429d/agent-init --with-claude
+```
+
+*(Once published to npm, `npx agent-init` and `npm install -g agent-init` work identically.)*
+
+### Option 3: Manual `git clone`
 
 ```bash
 git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
+~/.agents/skills/agent-init/scripts/install-global.sh --with-claude
 ```
 
 ### Harness Wiring
@@ -100,7 +117,8 @@ git clone https://github.com/x429d/agent-init.git ~/.agents/skills/agent-init
 | [templates/](./templates) | Control-plane, delta spec, `spec-check.sh`, CI/pre-commit, Cursor/monorepo & skill templates |
 | [examples/](./examples) | Sample instantiated [AGENTS.md](./examples/sample-agents.md) and [feature spec](./examples/sample-spec.md) |
 | [evals/](./evals) | Tier-1 deterministic checks ([run-evals.sh](./evals/run-evals.sh)) + Tier-2 [behavioral evals](./evals/behavioral/README.md) |
-| [scripts/install-global.sh](./scripts/install-global.sh) | Global wiring script for all 5 harnesses (Antigravity, Claude Code + native OpenCode/Codex/Cursor) |
+| [bin/cli.mjs](./bin/cli.mjs) | Zero-dependency Node CLI for `npx` / `npm` installation across harnesses |
+| [scripts/install-global.sh](./scripts/install-global.sh) | Global bash wiring script for all 5 harnesses (Antigravity, Claude Code + native OpenCode/Codex/Cursor) |
 
 ---
 

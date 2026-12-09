@@ -1,0 +1,42 @@
+{
+  "name": "agent-init",
+  "version": "2.2.0",
+  "description": "Spec-Driven Development (SDD) bootstrap skill for AI coding agents (OpenCode, Antigravity, Codex, Cursor, Claude Code)",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/x429d/agent-init.git"
+  },
+  "homepage": "https://github.com/x429d/agent-init#readme",
+  "bugs": {
+    "url": "https://github.com/x429d/agent-init/issues"
+  },
+  "bin": {
+    "agent-init": "./bin/cli.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "ai-agents",
+    "spec-driven-development",
+    "sdd",
+    "agentskills",
+    "opencode",
+    "antigravity",
+    "claude-code",
+    "cursor",
+    "codex"
+  ],
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "LICENSE",
+    "bin/",
+    "references/",
+    "templates/",
+    "scripts/",
+    "examples/"
+  ]
+}

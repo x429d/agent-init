@@ -303,6 +303,20 @@ else
   FAIL=$((FAIL + 1))
 fi
 
+if command -v node >/dev/null 2>&1; then
+  CLI_INST="$TMP_ROOT/cli_install/agent-init"
+  if node "$ROOT_DIR/bin/cli.mjs" --help >/dev/null \
+    && node "$ROOT_DIR/bin/cli.mjs" --no-wire --target "$CLI_INST" >/dev/null \
+    && [ -f "$CLI_INST/SKILL.md" ] \
+    && [ -f "$CLI_INST/templates/spec-check.sh.tmpl" ]; then
+    echo "[eval PASS] bin/cli.mjs --help and --target payload install"
+    PASS=$((PASS + 1))
+  else
+    echo "[eval FAIL] bin/cli.mjs install check failed" >&2
+    FAIL=$((FAIL + 1))
+  fi
+fi
+
 echo ""
 echo "Eval summary: $PASS passed, $FAIL failed."
 if [ "$FAIL" -gt 0 ]; then
