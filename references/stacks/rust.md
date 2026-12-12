@@ -13,5 +13,4 @@
   - `typecheck`: `cargo check --all-targets --all-features`
   - `test`: `cargo test`
   - `build`: `cargo build`
-  - `spec-check`: `./scripts/spec-check.sh`
-  - `check`: `cargo fmt --all -- --check && $(MAKE) lint test build spec-check`
+  - `check`: `cargo fmt --all -- --check && $(MAKE) lint test build`

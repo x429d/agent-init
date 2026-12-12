@@ -12,5 +12,4 @@
   - `typecheck`: `go vet ./...`
   - `test`: `go test -race -count=1 ./...`
   - `build`: `go build ./...`
-  - `spec-check`: `./scripts/spec-check.sh`
-  - `check`: `test -z "$$(gofmt -l .)" && $(MAKE) lint typecheck test build spec-check`
+  - `check`: `test -z "$$(gofmt -l .)" && $(MAKE) lint typecheck test build`

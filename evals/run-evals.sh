@@ -84,19 +84,21 @@ for rel_marker, prefix in [
     ("templates/spec-check.sh.tmpl", f"# agent-init: v{pkg_ver}"),
     ("templates/pre-commit.sh.tmpl", f"# agent-init: v{pkg_ver}"),
     ("templates/local-skill.md.tmpl", f"<!-- agent-init: v{pkg_ver} -->"),
+    ("templates/plan-spec.md.tmpl", f"<!-- agent-init: v{pkg_ver} -->"),
 ]:
     txt = open(os.path.join(root, rel_marker), "r", encoding="utf-8").read()
     assert prefix in txt, f"{rel_marker} missing synced version marker {prefix!r}"
 
 caps = {
-    "SKILL.md": 125,
-    "templates/AGENTS.md.tmpl": 119,
+    "SKILL.md": 80,
+    "templates/AGENTS.md.tmpl": 50,
+    "templates/plan-spec.md.tmpl": 35,
     "templates/FEATURE_SPEC.md.tmpl": 50,
     "templates/STATE.md.tmpl": 40,
     "templates/local-skill.md.tmpl": 59,
     "templates/cursor-rule.mdc.tmpl": 15,
     "templates/PACKAGE_AGENTS.md.tmpl": 79,
-    "examples/sample-agents.md": 119,
+    "examples/sample-agents.md": 50,
     "examples/sample-spec.md": 120,
 }
 for rel_dir in ("references", "references/stacks"):

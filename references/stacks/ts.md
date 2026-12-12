@@ -14,5 +14,4 @@
   - `typecheck`: `pnpm exec tsc --noEmit`
   - `test`: `pnpm exec vitest run`
   - `build`: `pnpm run build`
-  - `spec-check`: `./scripts/spec-check.sh`
-  - `check`: `pnpm exec biome ci . && $(MAKE) lint typecheck test build spec-check`
+  - `check`: `pnpm exec biome ci . && $(MAKE) lint typecheck test build`

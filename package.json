@@ -1,7 +1,7 @@
 {
   "name": "@x429d/agent-init",
-  "version": "2.4.0",
-  "description": "Spec-Driven Development (SDD) bootstrap skill for AI coding agents (OpenCode, Antigravity, Codex, Cursor, Claude Code, Pi, Hermes)",
+  "version": "3.0.0",
+  "description": "Zero-ceremony repository bootstrap skill for AI coding agents: strict typing, boundary linters, unified check, compact AGENTS.md, and opt-in lightweight planning",
   "type": "module",
   "license": "MIT",
   "repository": {

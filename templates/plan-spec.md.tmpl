@@ -1,0 +1,19 @@
+---
+name: plan-spec
+description: "Draft a concise 20-30 line implementation plan (goal, contracts, out-of-scope, verification) before coding a complex feature or breaking change."
+---
+<!-- agent-init: v3.0.0 -->
+
+# Plan Spec (On-Demand)
+
+## Trigger
+Use **only** when the user explicitly asks to plan a complex feature, new subsystem, or breaking API/schema change. Skip for routine tasks and bugfixes.
+
+## Steps
+1. Read `AGENTS.md` and inspect the relevant modules and existing tests.
+2. Output a **20–30 line plan** directly in chat (no extra `.md` files unless asked):
+   - **Goal:** 1–2 sentences on what changes.
+   - **Contracts & Types:** Key public signatures, domain types, and error cases.
+   - **Do Not Touch:** Explicit non-goals and protected boundaries.
+   - **Verification:** Exact tests (happy path + edge/failure cases) and `{{CMD_CHECK}}`.
+3. Wait for the user's edits or go-ahead, then implement cleanly in scoped steps.

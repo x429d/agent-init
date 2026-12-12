@@ -14,5 +14,4 @@
   - `typecheck`: `vendor/bin/phpstan analyse`
   - `test`: `vendor/bin/pest`
   - `build`: `composer validate --strict`
-  - `spec-check`: `./scripts/spec-check.sh`
-  - `check`: `$(MAKE) lint typecheck test build spec-check`
+  - `check`: `$(MAKE) lint typecheck test build`

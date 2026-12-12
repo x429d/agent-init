@@ -3,50 +3,25 @@
 ## Overview
 - **Purpose:** {{PROJECT_SUMMARY}}
 - **Stack:** {{STACK_SUMMARY}}
-- **Repo Map:**
-  - `{{SRC_DIR}}` — application/library source
-  - `{{TEST_DIR}}` — automated tests (reference `AC-*` IDs)
-  - `docs/SPEC.md` — living system spec, invariants, contracts & `REQ-*` index
-  - `docs/specs/` — active feature specs (`NNNN-<slug>.md`), `_template.md` & `archive/`
-  - `docs/ARCHITECTURE.md` — module boundaries, dependency rules & `[RATCHET]` log
-  - `.agents/STATE.md` — local session scratchpad (gitignored; `<= 40` lines)
-  - `scripts/spec-check.sh` — deterministic SDD spec/line-cap/AC-test validator
+- **Layout:** `{{SRC_DIR}}` (source), `{{TEST_DIR}}` (tests)
 
 ## Commands
-Run via `{{TASK_RUNNER}}` (never invent ad-hoc commands):
+Run via `{{TASK_RUNNER}}` (do not invent ad-hoc commands):
 - Format: `{{CMD_FMT}}` | Lint: `{{CMD_LINT}}` | Typecheck: `{{CMD_TYPECHECK}}`
-- Test: `{{CMD_TEST}}` | Build: `{{CMD_BUILD}}` | Spec Check: `./scripts/spec-check.sh`
-- **Full Gate (required before commit):** `{{CMD_CHECK}}`
+- Test: `{{CMD_TEST}}` | Build: `{{CMD_BUILD}}`
+- **Full Gate (run after edits):** `{{CMD_CHECK}}`
 
-## Architecture & Boundaries
-- **Allowed Dependencies:** {{ALLOWED_DEPS_RULE}}
-- **Forbidden Imports:** {{FORBIDDEN_IMPORTS_RULE}}
-- **Key Invariants:**
+## Boundaries
+- **Allowed:** {{ALLOWED_DEPS_RULE}}
+- **Forbidden:** {{FORBIDDEN_IMPORTS_RULE}}
+- **Invariants:**
   - {{INVARIANT_1}}
   - {{INVARIANT_2}}
 
-## Conventions & Hard Rules
-- **English-only repo (everything):** Write all code, comments, tests, docs, skills, and commits strictly in **English**.
-- **Autonomous Spec-First (SDD):** Write and self-approve `docs/specs/NNNN-<slug>.md` (incl. `Assumptions` and `analyze` check) *before* coding, then proceed directly to `implement-feature` and `verify-and-commit` without stopping to ask on routine design choices. Interrupt the user **only** for destructive/breaking changes, security/billing ambiguity, contradictions, or after 3 failed fix attempts.
-- **Strict TDD (Red -> Green -> Refactor):** Write the `AC-*` test first, observe failure (Red), implement minimal strictly-typed code (Green), then refactor.
-- **Senior Craft & Strict Typing:** Explicit boundary signatures; strict domain types/unions/newtypes; parse raw input at edges; pure core isolated from I/O; top-down flow; `<= 3` nesting; explicit contextual errors; zero duplication/dead code.
-- **Anti-Rationalization & Circuit Breaker:** Never skip tests ("too small"), suppress checks (`any`/`@ts-ignore`/`# type: ignore`/`unwrap()`), or drift from your own spec silently. Max **3** fix attempts per slice/check -> stop, log blocker in `.agents/STATE.md`, and escalate.
-- **Isolation & Safe Git:** Build features on a dedicated branch (`feat/<slug>`) or `git worktree` (never commit directly to `main`). Stage explicit paths only (never `git add -A`); respect pre-commit hooks and git signing.
-
-## Change Routing & SDD Workflow
-- **New feature / contract delta:** `spec-feature` (delta + `Assumptions` + `analyze` -> self-`Approved`) -> `implement-feature` (Red->Green) -> `verify-and-commit`.
-- **Small bugfix / minor tweak:** Add regression `AC-*` in `docs/SPEC.md` -> Red test -> fix -> `verify-and-commit`.
-- **Pure refactor / chore / docs:** Zero behavior change -> `{{CMD_CHECK}}` -> `verify-and-commit`.
-1. Read `.agents/STATE.md` (if present) and `docs/SPEC.md` at session start; search `docs/knowledge/` if present.
-2. In `verify-and-commit`, run **Two-Stage Review** (Pass 1: Spec Compliance; Pass 2: Code Quality, fresh context/subagent when available) and **Compound Step** (log non-obvious traps to `docs/knowledge/gotchas.md`).
-
-## Project Skills
-- `spec-feature` — autonomously draft delta spec, `Assumptions`, slices & `analyze` check before coding
-- `implement-feature` — execute approved slices on branch/worktree with Red->Green TDD + 3-try circuit breaker
-- `verify-and-commit` — `check`, two-stage review, compound gotcha check, `SPEC.md` sync & archive, safe commit
+## Engineering Rules
+- **English-only repo:** Write all identifiers, comments, docstrings, errors, tests, docs, and commits in English.
+- **Strict typing & clean core:** Explicit boundary signatures; strict domain types/unions/newtypes; parse raw input at edges; isolate pure core logic from I/O; top-down order; `<= 3` nesting via early returns.
+- **Explicit errors & zero slop:** Fail loudly with context (no swallowed errors or silent fallbacks); ban `any` / `@ts-ignore` / `# type: ignore` / `unwrap()` without an invariant comment; delete dead code and unused imports.
+- **80/20 workflow:** Normal tasks go straight to code + tests without `.md` ceremony. For complex subsystems or breaking changes, use `plan-spec` when requested (20–30 line inline plan before coding).
+- **Safe git:** Never auto-commit unless asked; stage explicit paths only (no `git add -A`); never commit secrets.
 {{EXTRA_PROJECT_SKILLS}}
-
-## Definition of Done
-- [ ] Approved spec exists, `AC-*` tests observed Red -> Green and referenced in test files
-- [ ] Two-stage review (Spec Compliance + Code Quality) & `{{CMD_CHECK}}` (incl. `spec-check.sh`) pass
-- [ ] Durable delta synced to `docs/SPEC.md`, feature spec archived to `docs/specs/archive/`, compound gotchas logged if any

@@ -14,5 +14,4 @@
   - `typecheck`: `uv run pyright`
   - `test`: `uv run pytest`
   - `build`: `uv build`
-  - `spec-check`: `./scripts/spec-check.sh`
-  - `check`: `uv run ruff format --check . && $(MAKE) lint typecheck test spec-check`
+  - `check`: `uv run ruff format --check . && $(MAKE) lint typecheck test`
